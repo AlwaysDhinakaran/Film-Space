@@ -1,0 +1,6 @@
+{
+  "name": "Film Studio — Jira Cloud Edition",
+  "description": "Production management and screenplay suite styled with the Atlassian Jira Cloud color system, 3-color status hierarchy, and A4 screenplay editor.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

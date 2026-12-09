@@ -1,0 +1,654 @@
+[
+  {
+    "id": "perm-level-1",
+    "name": "Level 1 · View Only",
+    "description": "Read-only access to assigned projects, screenplays, and schedules. Contacts masked and Chat read-only.",
+    "baseLevel": "view",
+    "capabilities": {
+      "canView": true,
+      "canEdit": false,
+      "canCreate": false,
+      "canDelete": false,
+      "canLockUnlock": false,
+      "canExport": false,
+      "canShareToChat": false,
+      "canCopyClipboard": false
+    },
+    "allowedStages": [
+      "write",
+      "breakdown",
+      "visualize",
+      "plan",
+      "shoot"
+    ],
+    "stageAccess": {
+      "write": "view",
+      "breakdown": "view",
+      "visualize": "view",
+      "plan": "view",
+      "shoot": "view"
+    },
+    "shootSubTabAccess": {
+      "call_sheets": "view",
+      "locations": "view",
+      "onset_log": "view",
+      "dpr": "view"
+    },
+    "chatAccess": "read_only",
+    "allowChatDms": false,
+    "allowChatMediaPolls": false,
+    "allowChatAnnouncements": false,
+    "activitiesScope": "own",
+    "maskContactPii": true,
+    "isSystemDefault": true,
+    "updatedAtIso": "2026-10-20T09:00:00.000Z"
+  },
+  {
+    "id": "perm-level-2",
+    "name": "Level 2 · Contributor",
+    "description": "Can view locked screenplays, update assigned tasks, and post in Team Chats.",
+    "baseLevel": "comment",
+    "capabilities": {
+      "canView": true,
+      "canEdit": true,
+      "canCreate": false,
+      "canDelete": false,
+      "canLockUnlock": false,
+      "canExport": false,
+      "canShareToChat": true,
+      "canCopyClipboard": true
+    },
+    "allowedStages": [
+      "breakdown",
+      "visualize",
+      "plan",
+      "shoot"
+    ],
+    "stageAccess": {
+      "write": "view",
+      "breakdown": "view",
+      "visualize": "view",
+      "plan": "edit",
+      "shoot": "view"
+    },
+    "shootSubTabAccess": {
+      "call_sheets": "view",
+      "locations": "view",
+      "onset_log": "view",
+      "dpr": "hidden"
+    },
+    "chatAccess": "post_dm",
+    "allowChatDms": true,
+    "allowChatMediaPolls": true,
+    "allowChatAnnouncements": false,
+    "activitiesScope": "own",
+    "maskContactPii": true,
+    "isSystemDefault": true,
+    "updatedAtIso": "2026-10-20T09:00:00.000Z"
+  },
+  {
+    "id": "perm-level-3",
+    "name": "Level 3 · Screenplay Editor",
+    "description": "Directors & Writers: Can write, create, unlock, and edit screenplays, breakdowns, shot lists, and on-set logs.",
+    "baseLevel": "edit",
+    "capabilities": {
+      "canView": true,
+      "canEdit": true,
+      "canCreate": true,
+      "canDelete": false,
+      "canLockUnlock": true,
+      "canExport": true,
+      "canShareToChat": true,
+      "canCopyClipboard": true
+    },
+    "allowedStages": [
+      "write",
+      "breakdown",
+      "visualize",
+      "plan"
+    ],
+    "stageAccess": {
+      "write": "edit",
+      "breakdown": "edit",
+      "visualize": "edit",
+      "plan": "edit",
+      "shoot": "edit"
+    },
+    "shootSubTabAccess": {
+      "call_sheets": "view",
+      "locations": "view",
+      "onset_log": "edit",
+      "dpr": "view"
+    },
+    "chatAccess": "post_dm",
+    "allowChatDms": true,
+    "allowChatMediaPolls": true,
+    "allowChatAnnouncements": false,
+    "activitiesScope": "own",
+    "maskContactPii": false,
+    "isSystemDefault": true,
+    "updatedAtIso": "2026-10-20T09:00:00.000Z"
+  },
+  {
+    "id": "perm-level-4",
+    "name": "Level 4 · Production Manager",
+    "description": "Full operational access across all stages, Shoot suite, Chat channel management, Team Activities, and Recycle Bin.",
+    "baseLevel": "full",
+    "capabilities": {
+      "canView": true,
+      "canEdit": true,
+      "canCreate": true,
+      "canDelete": true,
+      "canLockUnlock": true,
+      "canExport": true,
+      "canShareToChat": true,
+      "canCopyClipboard": true
+    },
+    "allowedStages": [
+      "write",
+      "breakdown",
+      "visualize",
+      "plan",
+      "shoot"
+    ],
+    "stageAccess": {
+      "write": "full",
+      "breakdown": "full",
+      "visualize": "full",
+      "plan": "full",
+      "shoot": "full"
+    },
+    "shootSubTabAccess": {
+      "call_sheets": "full",
+      "locations": "full",
+      "onset_log": "full",
+      "dpr": "full"
+    },
+    "chatAccess": "channel_manager",
+    "allowChatDms": true,
+    "allowChatMediaPolls": true,
+    "allowChatAnnouncements": true,
+    "activitiesScope": "team_manager",
+    "maskContactPii": false,
+    "isSystemDefault": true,
+    "updatedAtIso": "2026-10-20T09:00:00.000Z"
+  },
+  {
+    "id": "perm-1st-ad",
+    "name": "1st AD / Shoot Coordinator",
+    "description": "Can view locked scripts, edit Breakdowns & Plan, and create/edit all 4 Shoot tabs (Call Sheets, Locations, On-Set Log, DPR) + post Announcements.",
+    "baseLevel": "edit",
+    "capabilities": {
+      "canView": true,
+      "canEdit": true,
+      "canCreate": true,
+      "canDelete": false,
+      "canLockUnlock": false,
+      "canExport": true,
+      "canShareToChat": true,
+      "canCopyClipboard": true
+    },
+    "allowedStages": [
+      "write",
+      "breakdown",
+      "visualize",
+      "plan",
+      "shoot"
+    ],
+    "stageAccess": {
+      "write": "view",
+      "breakdown": "edit",
+      "visualize": "view",
+      "plan": "edit",
+      "shoot": "edit"
+    },
+    "shootSubTabAccess": {
+      "call_sheets": "edit",
+      "locations": "edit",
+      "onset_log": "edit",
+      "dpr": "edit"
+    },
+    "chatAccess": "post_dm",
+    "allowChatDms": true,
+    "allowChatMediaPolls": true,
+    "allowChatAnnouncements": true,
+    "activitiesScope": "team_manager",
+    "maskContactPii": false,
+    "isSystemDefault": true,
+    "updatedAtIso": "2026-10-21T09:00:00.000Z"
+  },
+  {
+    "id": "perm-dop-visual",
+    "name": "DOP / Visual Dept",
+    "description": "Full create & edit access to Shot Lists, Storyboards, and Lookbooks; view access to Screenplays, Breakdowns, and Shoot.",
+    "baseLevel": "edit",
+    "capabilities": {
+      "canView": true,
+      "canEdit": true,
+      "canCreate": true,
+      "canDelete": false,
+      "canLockUnlock": false,
+      "canExport": true,
+      "canShareToChat": true,
+      "canCopyClipboard": true
+    },
+    "allowedStages": [
+      "write",
+      "breakdown",
+      "visualize",
+      "plan",
+      "shoot"
+    ],
+    "stageAccess": {
+      "write": "view",
+      "breakdown": "view",
+      "visualize": "edit",
+      "plan": "view",
+      "shoot": "view"
+    },
+    "shootSubTabAccess": {
+      "call_sheets": "view",
+      "locations": "view",
+      "onset_log": "view",
+      "dpr": "view"
+    },
+    "chatAccess": "post_dm",
+    "allowChatDms": true,
+    "allowChatMediaPolls": true,
+    "allowChatAnnouncements": false,
+    "activitiesScope": "own",
+    "maskContactPii": false,
+    "isSystemDefault": true,
+    "updatedAtIso": "2026-10-21T09:00:00.000Z"
+  },
+  {
+    "id": "perm-script-supervisor",
+    "name": "Script Supervisor / On-Set",
+    "description": "Can create and log Shoot Days, Shot Setups, Slate/Takes, Circle Takes, and Continuity inside On-Set Log while Screenplay and Call Sheets remain read-only.",
+    "baseLevel": "edit",
+    "capabilities": {
+      "canView": true,
+      "canEdit": true,
+      "canCreate": true,
+      "canDelete": false,
+      "canLockUnlock": false,
+      "canExport": true,
+      "canShareToChat": true,
+      "canCopyClipboard": true
+    },
+    "allowedStages": [
+      "write",
+      "breakdown",
+      "visualize",
+      "plan",
+      "shoot"
+    ],
+    "stageAccess": {
+      "write": "view",
+      "breakdown": "view",
+      "visualize": "view",
+      "plan": "edit",
+      "shoot": "edit"
+    },
+    "shootSubTabAccess": {
+      "call_sheets": "view",
+      "locations": "hidden",
+      "onset_log": "edit",
+      "dpr": "view"
+    },
+    "chatAccess": "post_dm",
+    "allowChatDms": true,
+    "allowChatMediaPolls": true,
+    "allowChatAnnouncements": false,
+    "activitiesScope": "own",
+    "maskContactPii": false,
+    "isSystemDefault": true,
+    "updatedAtIso": "2026-10-21T09:00:00.000Z"
+  },
+  {
+    "id": "perm-location-manager",
+    "name": "Location Manager",
+    "description": "Can create and edit Shoot Locations, Permits, Contacts, Calendars, and Media Library; Call Sheets view-only; Screenplay & DPR hidden.",
+    "baseLevel": "edit",
+    "capabilities": {
+      "canView": true,
+      "canEdit": true,
+      "canCreate": true,
+      "canDelete": false,
+      "canLockUnlock": false,
+      "canExport": true,
+      "canShareToChat": true,
+      "canCopyClipboard": true
+    },
+    "allowedStages": [
+      "breakdown",
+      "plan",
+      "shoot"
+    ],
+    "stageAccess": {
+      "write": "hidden",
+      "breakdown": "view",
+      "visualize": "hidden",
+      "plan": "edit",
+      "shoot": "edit"
+    },
+    "shootSubTabAccess": {
+      "call_sheets": "view",
+      "locations": "edit",
+      "onset_log": "hidden",
+      "dpr": "hidden"
+    },
+    "chatAccess": "post_dm",
+    "allowChatDms": true,
+    "allowChatMediaPolls": true,
+    "allowChatAnnouncements": false,
+    "activitiesScope": "own",
+    "maskContactPii": false,
+    "isSystemDefault": true,
+    "updatedAtIso": "2026-10-21T09:00:00.000Z"
+  },
+  {
+    "id": "perm-guest-investor",
+    "name": "Guest / Client / Investor",
+    "description": "100% Read-Only pitch & progress view (Storyboards, Lookbooks, DPR). Strictly no copy, no print/export, contacts masked, auto-locked on expiry.",
+    "baseLevel": "view",
+    "capabilities": {
+      "canView": true,
+      "canEdit": false,
+      "canCreate": false,
+      "canDelete": false,
+      "canLockUnlock": false,
+      "canExport": false,
+      "canShareToChat": false,
+      "canCopyClipboard": false
+    },
+    "allowedStages": [
+      "visualize",
+      "shoot"
+    ],
+    "stageAccess": {
+      "write": "hidden",
+      "breakdown": "hidden",
+      "visualize": "view",
+      "plan": "hidden",
+      "shoot": "view"
+    },
+    "shootSubTabAccess": {
+      "call_sheets": "hidden",
+      "locations": "hidden",
+      "onset_log": "hidden",
+      "dpr": "view"
+    },
+    "chatAccess": "hidden",
+    "allowChatDms": false,
+    "allowChatMediaPolls": false,
+    "allowChatAnnouncements": false,
+    "activitiesScope": "disabled",
+    "maskContactPii": true,
+    "isSystemDefault": true,
+    "updatedAtIso": "2026-10-21T09:00:00.000Z"
+  },
+  {
+    "id": "perm-custom-1796379097152",
+    "name": "☑️Line Production",
+    "description": "Custom 5-stage role · 17 sub-modules",
+    "baseLevel": "view",
+    "capabilities": {
+      "canView": true,
+      "canCreate": false,
+      "canEdit": false,
+      "canDelete": false,
+      "canLockUnlock": false,
+      "canExport": false,
+      "canShareToChat": false,
+      "canCopyClipboard": false
+    },
+    "allowedStages": [
+      "write",
+      "breakdown",
+      "visualize",
+      "plan",
+      "shoot"
+    ],
+    "stageAccess": {
+      "write": "view",
+      "breakdown": "view",
+      "visualize": "view",
+      "plan": "view",
+      "shoot": "view"
+    },
+    "shootSubTabAccess": {
+      "call_sheets": "view",
+      "locations": "view",
+      "onset_log": "view",
+      "dpr": "view"
+    },
+    "subModuleMatrix": {
+      "modules": {
+        "write_screenplays": {
+          "view": true,
+          "create": false,
+          "edit": false,
+          "deleteTemp": false,
+          "duplicate": false,
+          "deletePerm": false,
+          "lockUnlock": false,
+          "import": false,
+          "export": false,
+          "clipboardCopy": false
+        },
+        "write_docs": {
+          "view": true,
+          "create": false,
+          "edit": false,
+          "deleteTemp": false,
+          "duplicate": false,
+          "deletePerm": false,
+          "lockUnlock": false,
+          "import": false,
+          "export": false,
+          "clipboardCopy": false
+        },
+        "breakdown_script_breakdowns": {
+          "view": true,
+          "create": false,
+          "edit": false,
+          "deleteTemp": false,
+          "duplicate": false,
+          "deletePerm": false,
+          "lockUnlock": false,
+          "import": false,
+          "export": false,
+          "clipboardCopy": false
+        },
+        "breakdown_stripboards": {
+          "view": true,
+          "create": false,
+          "edit": false,
+          "deleteTemp": false,
+          "duplicate": false,
+          "deletePerm": false,
+          "lockUnlock": false,
+          "import": false,
+          "export": false,
+          "clipboardCopy": false
+        },
+        "breakdown_reports": {
+          "view": true,
+          "create": false,
+          "edit": false,
+          "deleteTemp": false,
+          "duplicate": false,
+          "deletePerm": false,
+          "lockUnlock": false,
+          "import": false,
+          "export": false,
+          "clipboardCopy": false
+        },
+        "breakdown_sides": {
+          "view": true,
+          "create": false,
+          "edit": false,
+          "deleteTemp": false,
+          "duplicate": false,
+          "deletePerm": false,
+          "lockUnlock": false,
+          "import": false,
+          "export": false,
+          "clipboardCopy": false
+        },
+        "breakdown_elements": {
+          "view": true,
+          "create": false,
+          "edit": false,
+          "deleteTemp": false,
+          "duplicate": false,
+          "deletePerm": false,
+          "lockUnlock": false,
+          "import": false,
+          "export": false,
+          "clipboardCopy": false
+        },
+        "visualize_shot_lists": {
+          "view": true,
+          "create": false,
+          "edit": false,
+          "deleteTemp": false,
+          "duplicate": false,
+          "deletePerm": false,
+          "lockUnlock": false,
+          "import": false,
+          "export": false,
+          "clipboardCopy": false
+        },
+        "visualize_storyboards": {
+          "view": true,
+          "create": false,
+          "edit": false,
+          "deleteTemp": false,
+          "duplicate": false,
+          "deletePerm": false,
+          "lockUnlock": false,
+          "import": false,
+          "export": false,
+          "clipboardCopy": false
+        },
+        "visualize_lookbooks": {
+          "view": true,
+          "create": false,
+          "edit": false,
+          "deleteTemp": false,
+          "duplicate": false,
+          "deletePerm": false,
+          "lockUnlock": false,
+          "import": false,
+          "export": false,
+          "clipboardCopy": false
+        },
+        "plan_contacts": {
+          "view": true,
+          "create": false,
+          "edit": false,
+          "deleteTemp": false,
+          "duplicate": false,
+          "deletePerm": false,
+          "lockUnlock": false,
+          "import": false,
+          "export": false,
+          "clipboardCopy": false
+        },
+        "plan_tasks": {
+          "view": true,
+          "create": false,
+          "edit": false,
+          "deleteTemp": false,
+          "duplicate": false,
+          "deletePerm": false,
+          "lockUnlock": false,
+          "import": false,
+          "export": false,
+          "clipboardCopy": false
+        },
+        "plan_calendars": {
+          "view": true,
+          "create": false,
+          "edit": false,
+          "deleteTemp": false,
+          "duplicate": false,
+          "deletePerm": false,
+          "lockUnlock": false,
+          "import": false,
+          "export": false,
+          "clipboardCopy": false
+        },
+        "shoot_call_sheets": {
+          "view": true,
+          "create": false,
+          "edit": false,
+          "deleteTemp": false,
+          "duplicate": false,
+          "deletePerm": false,
+          "lockUnlock": false,
+          "import": false,
+          "export": false,
+          "clipboardCopy": false
+        },
+        "shoot_locations": {
+          "view": true,
+          "create": false,
+          "edit": false,
+          "deleteTemp": false,
+          "duplicate": false,
+          "deletePerm": false,
+          "lockUnlock": false,
+          "import": false,
+          "export": false,
+          "clipboardCopy": false
+        },
+        "shoot_onset_log": {
+          "view": true,
+          "create": false,
+          "edit": false,
+          "deleteTemp": false,
+          "duplicate": false,
+          "deletePerm": false,
+          "lockUnlock": false,
+          "import": false,
+          "export": false,
+          "clipboardCopy": false
+        },
+        "shoot_dpr": {
+          "view": true,
+          "create": false,
+          "edit": false,
+          "deleteTemp": false,
+          "duplicate": false,
+          "deletePerm": false,
+          "lockUnlock": false,
+          "import": false,
+          "export": false,
+          "clipboardCopy": false
+        }
+      },
+      "mediaLibrary": {
+        "noAccess": true,
+        "view": false,
+        "upload": false,
+        "download": false,
+        "deleteTemp": false,
+        "deletePerm": false
+      },
+      "chats": {
+        "access": false,
+        "clipboardCopy": false
+      }
+    },
+    "chatAccess": "hidden",
+    "allowChatDms": false,
+    "allowChatMediaPolls": false,
+    "allowChatAnnouncements": false,
+    "activitiesScope": "own",
+    "maskContactPii": false,
+    "updatedAtIso": "2026-12-04T10:15:30.587Z"
+  }
+]

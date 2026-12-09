@@ -1,0 +1,1407 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(body.dark-theme, body.dark-theme *));
+
+:root {
+  /* ═══════════════════════════════════════════════════════════════
+     LIGHT MODE — 60-30-10 COLOR PALETTE (WCAG AA/AAA COMPLIANT)
+     ═══════════════════════════════════════════════════════════════ */
+  /* 60% Dominant Neutral Canvas */
+  --bg-canvas: #FAFBFC;
+  --bg-app: #FAFBFC;
+  --bg: #FAFBFC;
+
+  /* 30% Structural Surfaces & Hairline Dividers */
+  --bg-sidebar: #FFFFFF;
+  --bg-mid: #FFFFFF;
+  --bg-card: #FFFFFF;
+  --surface: #FFFFFF;
+  --bg-input: #FAFBFC;
+  --bg-hover: #F4F5F7;
+  --surface-hover: #F4F5F7;
+  --bg-subtle: #F4F5F7;
+  --border-divider: #DFE1E6;
+  --border: #DFE1E6;
+  --border-lt: #EBECF0;
+  --border-focus: #0052CC;
+
+  /* 10% Intentional Accents & Actions */
+  --action-primary: #0052CC;
+  --action-hover: #0047B3;
+  --accent: #0052CC;
+  --accent-hover: #0047B3;
+  --brand: #0052CC;
+  --brand-lt: #2684FF;
+  --brand-dk: #0047B3;
+  --brand-glow: rgba(0, 82, 204, 0.08);
+  --brand-glow2: rgba(38, 132, 255, 0.05);
+
+  /* Typography Contrast Tokens */
+  --txt-primary: #091E42;
+  --txt: #091E42;
+  --txt-bright: #091E42;
+  --txt-muted: #5E6C84;
+  --txt-2: #42526E;
+  --txt-3: #5E6C84;
+  --bg-deep: #FAFBFC;
+
+  /* Jira Status Categories (Rigid 3-Color Rule) */
+  --status-todo-bg: #DFE1E6;
+  --status-todo-text: #172B4D;
+  --status-todo-border: #C1C7D0;
+
+  --status-inprogress-bg: #DEEBFF;
+  --status-inprogress-text: #0052CC;
+  --status-inprogress-border: #B3D4FF;
+
+  --status-done-bg: #E3FCEF;
+  --status-done-text: #006644;
+  --status-done-border: #ABF5D1;
+
+  /* 5-Stage Production Pipeline Gradients (Derived from App Icon) */
+  --stage-1-idea: linear-gradient(135deg, #0065FF, #0052CC);
+  --stage-2-plan: linear-gradient(135deg, #00C7E6, #008DA6);
+  --stage-3-create: linear-gradient(135deg, #8777D9, #5243AA);
+  --stage-4-produce: linear-gradient(135deg, #4C9AFF, #0747A6);
+  --stage-5-screen: linear-gradient(135deg, #FFAB00, #FF5630);
+
+  /* Module Functional Accents */
+  --write: #0052CC;
+  --break: #2684FF;
+  --vis: #6554C0;
+  --plan: #FF5630;
+  --shoot: #00875A;
+
+  --sp-page-pad: 96px;
+}
+
+body.dark-theme {
+  /* ═══════════════════════════════════════════════════════════════
+    DARK MODE — CINEMA SLATE / ATLASSIAN DARK ELEVATION SYSTEM
+    ═══════════════════════════════════════════════════════════════ */
+  color-scheme: dark;
+
+  /* 60% Dominant Neutral Canvas: Cinema Charcoal Slate (#0D1117) */
+  --bg-canvas: #0D1117;
+  --bg-app: #0D1117;
+  --bg: #0D1117;
+  --bg-deep: #0D1117;
+
+  /* 30% Structural Surfaces & Subtle Slate Hairlines */
+  --bg-sidebar: #131820;  /* Elevated Chrome / Sidebar */
+  --bg-mid: #131820;
+  --bg-card: #161C24;     /* Card / Panel Elevation 1 */
+  --surface: #161C24;
+  --bg-input: #1C232E;    /* Recessed Form / Input Surface */
+  --bg-hover: #222B38;    /* Hover / Active Row Elevation 2 */
+  --surface-hover: #222B38;
+  --bg-subtle: #131820;
+  --border-divider: #2A3442;
+  --border: #2A3442;
+  --border-lt: #222B38;
+  --border-focus: #388BFF;
+
+  /* 10% Intentional Accents & Actions */
+  --action-primary: #2684FF;
+  --action-hover: #388BFF;
+  --accent: #388BFF;
+  --accent-hover: #2684FF;
+  --brand: #388BFF;
+  --brand-lt: #58A6FF;
+  --brand-dk: #0052CC;
+  --brand-glow: rgba(56, 139, 255, 0.16);
+  --brand-glow2: rgba(56, 139, 255, 0.08);
+
+  /* Typography Contrast Tokens (Crisp Hierarchy) */
+  --txt-primary: #F0F4F8;
+  --txt-primary-alt: #E2E8F0;
+  --txt: #F0F4F8;
+  --txt-bright: #FFFFFF;
+  --txt-2: #B6C2CF;          /* Secondary Copy */
+  --txt-muted: #8C9BAB;      /* Muted Labels */
+  --txt-3: #738496;          /* Tertiary / Timestamps */
+
+  /* Jira Status Categories (Dark Mode Translucent Luminous Tokens) */
+  --status-todo-bg: #222B38;
+  --status-todo-text: #D1D9E0;
+  --status-todo-border: #334155;
+
+  --status-inprogress-bg: rgba(38, 132, 255, 0.16);
+  --status-inprogress-text: #6CB6FF;
+  --status-inprogress-border: rgba(56, 139, 255, 0.36);
+
+  --status-done-bg: rgba(16, 185, 129, 0.16);
+  --status-done-text: #57D9A3;
+  --status-done-border: rgba(52, 211, 153, 0.34);
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   DARK MODE COMPONENT & HARDCODED CLASS HARMONIZATION
+   Adapts hardcoded white/light-slate Tailwind utilities across Chats, Modals,
+   Breakdown, Visualize, Plan, Shoot, and Settings when `body.dark-theme` is ON.
+   Light Mode remains 100% untouched.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* 1. Surfaces (Cards, Modals, Headers, Table Chrome, Secondary Panels) */
+body.dark-theme .bg-white,
+body.dark-theme .bg-\[\#FFFFFF\] {
+  background-color: var(--bg-card) !important;
+}
+
+body.dark-theme .bg-white\/95,
+body.dark-theme .bg-white\/90,
+body.dark-theme .bg-white\/85,
+body.dark-theme .bg-white\/80,
+body.dark-theme .bg-white\/70,
+body.dark-theme .bg-white\/60 {
+  background-color: rgba(22, 28, 36, 0.92) !important;
+}
+
+body.dark-theme .bg-\[\#FAFBFC\],
+body.dark-theme [class*="bg-[#FAFBFC]/"],
+body.dark-theme .bg-slate-50,
+body.dark-theme .bg-gray-50 {
+  background-color: var(--bg-sidebar) !important;
+}
+
+body.dark-theme .bg-\[\#F4F5F7\],
+body.dark-theme [class*="bg-[#F4F5F7]/"],
+body.dark-theme .bg-slate-100,
+body.dark-theme .bg-gray-100 {
+  background-color: var(--bg-input) !important;
+}
+
+body.dark-theme .bg-\[\#EBECF0\],
+body.dark-theme [class*="bg-[#EBECF0]/"],
+body.dark-theme .bg-\[\#DFE1E6\],
+body.dark-theme [class*="bg-[#DFE1E6]/"],
+body.dark-theme .bg-slate-200 {
+  background-color: var(--bg-hover) !important;
+}
+
+body.dark-theme .bg-\[\#F4F8FF\],
+body.dark-theme [class*="bg-[#F4F8FF]/"],
+body.dark-theme .bg-\[\#F8FAFF\],
+body.dark-theme .bg-\[\#F0F7FF\] {
+  background-color: rgba(38, 132, 255, 0.1) !important;
+}
+
+/* Hover surface states */
+body.dark-theme .hover\:bg-white:hover,
+body.dark-theme .hover\:bg-\[\#FAFBFC\]:hover,
+body.dark-theme .hover\:bg-\[\#F4F5F7\]:hover,
+body.dark-theme .hover\:bg-\[\#EBECF0\]:hover,
+body.dark-theme .hover\:bg-slate-50:hover,
+body.dark-theme .hover\:bg-slate-100:hover {
+  background-color: var(--bg-hover) !important;
+}
+
+body.dark-theme .hover\:bg-\[\#DEEBFF\]:hover,
+body.dark-theme .hover\:bg-\[\#F4F8FF\]:hover {
+  background-color: rgba(38, 132, 255, 0.22) !important;
+}
+
+body.dark-theme .hover\:bg-\[\#FFEBE6\]:hover {
+  background-color: rgba(248, 81, 73, 0.22) !important;
+}
+
+body.dark-theme .hover\:bg-\[\#E3FCEF\]:hover {
+  background-color: rgba(16, 185, 129, 0.22) !important;
+}
+
+/* 2. Hairline Borders & Dividers */
+body.dark-theme .border-\[\#DFE1E6\],
+body.dark-theme .border-\[\#EBECF0\],
+body.dark-theme .border-\[\#C1C7D0\],
+body.dark-theme .border-slate-200,
+body.dark-theme .border-slate-100,
+body.dark-theme .border-gray-200 {
+  border-color: var(--border) !important;
+}
+
+body.dark-theme .divide-\[\#DFE1E6\] > :not([hidden]) ~ :not([hidden]),
+body.dark-theme .divide-slate-200 > :not([hidden]) ~ :not([hidden]) {
+  border-color: var(--border) !important;
+}
+
+/* 3. Typography & Icon Contrast on Dark Surfaces */
+body.dark-theme .text-\[\#172B4D\],
+body.dark-theme .text-\[\#091E42\],
+body.dark-theme .text-\[\#0F172A\],
+body.dark-theme .text-\[\#1f1f1f\],
+body.dark-theme .text-slate-900,
+body.dark-theme .text-slate-800,
+body.dark-theme .text-gray-900 {
+  color: var(--txt-primary) !important;
+}
+
+body.dark-theme .gsi-material-button {
+  background-color: var(--bg-card) !important;
+  color: var(--txt-primary) !important;
+  border-color: var(--border) !important;
+}
+body.dark-theme .gsi-material-button:hover {
+  background-color: var(--bg-hover) !important;
+}
+
+body.dark-theme .text-\[\#42526E\],
+body.dark-theme .text-\[\#344563\],
+body.dark-theme .text-slate-700,
+body.dark-theme .text-slate-600 {
+  color: var(--txt-2) !important;
+}
+
+body.dark-theme .text-\[\#5E6C84\],
+body.dark-theme .text-\[\#6B778C\],
+body.dark-theme .text-\[\#7A869A\],
+body.dark-theme .text-slate-500,
+body.dark-theme .text-slate-400 {
+  color: var(--txt-muted) !important;
+}
+
+body.dark-theme .text-\[\#0052CC\],
+body.dark-theme .text-\[\#0747A6\] {
+  color: #58A6FF !important;
+}
+
+body.dark-theme .hover\:text-\[\#172B4D\]:hover,
+body.dark-theme .hover\:text-\[\#091E42\]:hover {
+  color: #FFFFFF !important;
+}
+
+body.dark-theme .hover\:text-\[\#0052CC\]:hover {
+  color: #79C0FF !important;
+}
+
+/* 4. Pastel Status, Stage, & Role Badges -> Rich Translucent Dark Badges */
+/* Blue / Info / In-Progress (including /20../80 opacity variants) */
+body.dark-theme .bg-\[\#DEEBFF\],
+body.dark-theme [class*="bg-[#DEEBFF]/"],
+body.dark-theme [class*="bg-[#B3D4FF]/"],
+body.dark-theme .bg-blue-50,
+body.dark-theme .bg-blue-100 {
+  background-color: rgba(38, 132, 255, 0.14) !important;
+}
+body.dark-theme .bg-\[\#DEEBFF\],
+body.dark-theme .bg-blue-50,
+body.dark-theme .bg-blue-100 {
+  color: #6CB6FF !important;
+}
+body.dark-theme .border-\[\#B3D4FF\],
+body.dark-theme [class*="border-[#B3D4FF]/"],
+body.dark-theme [class*="border-[#2684FF]/"],
+body.dark-theme .border-blue-200,
+body.dark-theme .border-blue-300 {
+  border-color: rgba(56, 139, 255, 0.34) !important;
+}
+
+/* Green / Success / Done (including /30../80 opacity variants) */
+body.dark-theme .bg-\[\#E3FCEF\],
+body.dark-theme [class*="bg-[#E3FCEF]/"],
+body.dark-theme [class*="bg-[#ABF5D1]/"],
+body.dark-theme .bg-emerald-50,
+body.dark-theme .bg-emerald-100,
+body.dark-theme .bg-green-50,
+body.dark-theme .bg-green-100 {
+  background-color: rgba(16, 185, 129, 0.14) !important;
+}
+body.dark-theme .bg-\[\#E3FCEF\],
+body.dark-theme .bg-emerald-50,
+body.dark-theme .bg-emerald-100,
+body.dark-theme .bg-green-50,
+body.dark-theme .bg-green-100 {
+  color: #57D9A3 !important;
+}
+body.dark-theme .text-\[\#006644\],
+body.dark-theme .text-\[\#00875A\],
+body.dark-theme .text-emerald-700,
+body.dark-theme .text-emerald-800,
+body.dark-theme .text-green-700 {
+  color: #57D9A3 !important;
+}
+body.dark-theme .border-\[\#ABF5D1\],
+body.dark-theme [class*="border-[#ABF5D1]/"],
+body.dark-theme [class*="border-[#36B37E]/"],
+body.dark-theme .border-\[\#79F2C0\],
+body.dark-theme .border-emerald-200,
+body.dark-theme .border-green-200 {
+  border-color: rgba(52, 211, 153, 0.34) !important;
+}
+
+/* Red / Danger / Blocked / High Priority (including /30../80 opacity variants) */
+body.dark-theme .bg-\[\#FFEBE6\],
+body.dark-theme [class*="bg-[#FFEBE6]/"],
+body.dark-theme .bg-\[\#FFBDAD\],
+body.dark-theme [class*="bg-[#FFBDAD]/"],
+body.dark-theme .bg-red-50,
+body.dark-theme .bg-red-100,
+body.dark-theme .bg-rose-50,
+body.dark-theme .bg-rose-100 {
+  background-color: rgba(248, 81, 73, 0.15) !important;
+}
+body.dark-theme .bg-\[\#FFEBE6\],
+body.dark-theme .bg-\[\#FFBDAD\],
+body.dark-theme .bg-red-50,
+body.dark-theme .bg-red-100,
+body.dark-theme .bg-rose-50,
+body.dark-theme .bg-rose-100 {
+  color: #FF8F73 !important;
+}
+body.dark-theme .text-\[\#DE350B\],
+body.dark-theme .text-\[\#BF2600\],
+body.dark-theme .text-red-700,
+body.dark-theme .text-red-600,
+body.dark-theme .text-rose-700 {
+  color: #FF8F73 !important;
+}
+body.dark-theme .border-\[\#FFBDAD\],
+body.dark-theme [class*="border-[#FFBDAD]/"],
+body.dark-theme .border-\[\#FF8F73\],
+body.dark-theme .border-red-200,
+body.dark-theme .border-rose-200 {
+  border-color: rgba(248, 81, 73, 0.35) !important;
+}
+
+/* Amber / Warning / Pending (including /30../80 opacity variants) */
+body.dark-theme .bg-\[\#FFFAE6\],
+body.dark-theme [class*="bg-[#FFFAE6]/"],
+body.dark-theme .bg-\[\#FFF0B3\],
+body.dark-theme [class*="bg-[#FFF0B3]/"],
+body.dark-theme .bg-\[\#FFE2BD\],
+body.dark-theme [class*="bg-[#FFE2BD]/"],
+body.dark-theme [class*="bg-[#FFE380]/"],
+body.dark-theme .bg-amber-50,
+body.dark-theme .bg-amber-100,
+body.dark-theme .bg-yellow-50,
+body.dark-theme .bg-orange-50 {
+  background-color: rgba(245, 158, 11, 0.15) !important;
+}
+body.dark-theme .bg-\[\#FFFAE6\],
+body.dark-theme .bg-\[\#FFF0B3\],
+body.dark-theme .bg-\[\#FFE2BD\],
+body.dark-theme .bg-amber-50,
+body.dark-theme .bg-amber-100,
+body.dark-theme .bg-yellow-50,
+body.dark-theme .bg-orange-50 {
+  color: #FFC400 !important;
+}
+body.dark-theme .text-\[\#974F0C\],
+body.dark-theme .text-\[\#FF8B00\],
+body.dark-theme .text-\[\#B65C02\],
+body.dark-theme .text-amber-700,
+body.dark-theme .text-amber-800,
+body.dark-theme .text-orange-700 {
+  color: #FFC400 !important;
+}
+body.dark-theme .border-\[\#FFE380\],
+body.dark-theme [class*="border-[#FFE380]/"],
+body.dark-theme .border-\[\#FFC400\],
+body.dark-theme .border-amber-200,
+body.dark-theme .border-orange-200 {
+  border-color: rgba(245, 158, 11, 0.35) !important;
+}
+
+/* Purple / Visualize / Creative (including /30../80 opacity variants) */
+body.dark-theme .bg-\[\#EAE6FF\],
+body.dark-theme [class*="bg-[#EAE6FF]/"],
+body.dark-theme .bg-purple-50,
+body.dark-theme .bg-purple-100,
+body.dark-theme .bg-violet-50,
+body.dark-theme .bg-indigo-50 {
+  background-color: rgba(139, 92, 246, 0.16) !important;
+}
+body.dark-theme .bg-\[\#EAE6FF\],
+body.dark-theme .bg-purple-50,
+body.dark-theme .bg-purple-100,
+body.dark-theme .bg-violet-50,
+body.dark-theme .bg-indigo-50 {
+  color: #C0B6F2 !important;
+}
+body.dark-theme .text-\[\#403294\],
+body.dark-theme .text-\[\#5243AA\],
+body.dark-theme .text-\[\#6554C0\],
+body.dark-theme .text-purple-700,
+body.dark-theme .text-violet-700,
+body.dark-theme .text-indigo-700 {
+  color: #C0B6F2 !important;
+}
+body.dark-theme .border-\[\#C0B6F2\],
+body.dark-theme .border-purple-200,
+body.dark-theme .border-violet-200,
+body.dark-theme .border-indigo-200 {
+  border-color: rgba(167, 139, 250, 0.35) !important;
+}
+
+/* Inline User-Type, Status & Version Badges (Top Bar, Tables, Cards) */
+body.dark-theme [data-testid="top-user-type-badge"],
+body.dark-theme [data-testid^="user-type-badge-"],
+body.dark-theme [style*="222, 235, 255"],
+body.dark-theme [style*="#DEEBFF" i] {
+  background: rgba(56, 139, 255, 0.16) !important;
+  background-color: rgba(56, 139, 255, 0.16) !important;
+  color: #79C0FF !important;
+  border-color: rgba(56, 139, 255, 0.36) !important;
+}
+
+body.dark-theme [style*="227, 252, 239"],
+body.dark-theme [style*="#E3FCEF" i] {
+  background: rgba(16, 185, 129, 0.16) !important;
+  background-color: rgba(16, 185, 129, 0.16) !important;
+  color: #57D9A3 !important;
+  border-color: rgba(52, 211, 153, 0.34) !important;
+}
+
+body.dark-theme [style*="223, 225, 230"],
+body.dark-theme [style*="#DFE1E6" i] {
+  background: #222B38 !important;
+  background-color: #222B38 !important;
+  color: #D1D9E0 !important;
+  border-color: #334155 !important;
+}
+
+body.dark-theme [style*="255, 235, 230"],
+body.dark-theme [style*="#FFEBE6" i] {
+  background: rgba(248, 81, 73, 0.16) !important;
+  background-color: rgba(248, 81, 73, 0.16) !important;
+  color: #FF8F73 !important;
+  border-color: rgba(248, 81, 73, 0.35) !important;
+}
+
+body.dark-theme [style*="234, 230, 255"],
+body.dark-theme [style*="#EAE6FF" i] {
+  background: rgba(139, 92, 246, 0.18) !important;
+  background-color: rgba(139, 92, 246, 0.18) !important;
+  color: #C0B6F2 !important;
+  border-color: rgba(167, 139, 250, 0.35) !important;
+}
+
+/* 5. Native Form Controls (<select>, <option>, <input>, <textarea>) */
+body.dark-theme input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not(.bg-transparent),
+body.dark-theme select:not(.bg-transparent),
+body.dark-theme textarea:not(.bg-transparent) {
+  background-color: var(--bg-input);
+  color: var(--txt-primary);
+  border-color: var(--border);
+}
+
+body.dark-theme select option,
+body.dark-theme select optgroup {
+  background-color: #161C24;
+  color: #F0F4F8;
+}
+
+body.dark-theme input::placeholder,
+body.dark-theme textarea::placeholder {
+  color: var(--txt-3);
+}
+
+body.dark-theme input:focus:not([type="checkbox"]):not([type="radio"]),
+body.dark-theme select:focus,
+body.dark-theme textarea:focus {
+  border-color: var(--border-focus);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  max-height: 100dvh;
+  overflow: hidden;
+}
+
+body {
+  font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  background-color: var(--bg);
+  color: var(--txt);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, h4, .font-display {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--txt-3);
+}
+
+/* Splash Screen Film Strip Animation */
+@keyframes scrollStrip {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+@keyframes spinRing {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.animate-scroll-strip {
+  animation: scrollStrip 22s linear infinite;
+}
+.animate-scroll-strip-rev {
+  animation: scrollStrip 22s linear infinite reverse;
+}
+.animate-spin-slow {
+  animation: spinRing 10s linear infinite;
+}
+
+/* Screenplay A4 Page Styles */
+.sp-editor-canvas {
+  background-color: #DFE1E6;
+}
+body.dark-theme .sp-editor-canvas {
+  background-color: #0A0E14;
+}
+
+.sp-page-card {
+  width: min(794px, calc(100vw - 24px));
+  min-height: 1123px;
+  background: #FFFFFF;
+  color: #172B4D !important;
+  box-shadow: 0 1px 3px rgba(23, 43, 77, 0.14), 0 8px 24px rgba(23, 43, 77, 0.12);
+  position: relative;
+  flex-shrink: 0;
+  border: 1px solid #C1C7D0;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+body.dark-theme .sp-page-card {
+  background: #141A23 !important;
+  color: #E6EDF3 !important;
+  border-color: #2A3442 !important;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45), 0 12px 32px rgba(0, 0, 0, 0.55) !important;
+}
+
+.sp-page-inner {
+  width: 100%;
+  min-height: 1123px;
+  padding: 48px var(--sp-page-pad, 96px) 52px var(--sp-page-pad, 96px);
+  font-family: 'Courier Prime', 'Courier New', monospace;
+  font-size: 12pt;
+  line-height: 1.65;
+  color: #172B4D;
+  position: relative;
+}
+
+body.dark-theme .sp-page-inner {
+  color: #E6EDF3;
+}
+
+.sp-line {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  outline: none;
+  border: none;
+  background: transparent;
+  font-family: 'Courier Prime', 'Courier New', monospace;
+  font-size: 12pt;
+  line-height: 1.65;
+  color: #172B4D;
+  resize: none;
+  overflow: hidden;
+  padding: 2px 4px;
+  margin: 0;
+  min-height: 1.65em;
+  word-wrap: break-word;
+  white-space: pre-wrap;
+  border-radius: 3px;
+  transition: background-color 0.12s ease;
+}
+
+body.dark-theme .sp-line {
+  color: #E6EDF3;
+}
+
+.sp-line:focus {
+  background: rgba(38, 132, 255, 0.08);
+  box-shadow: inset 2px 0 0 #0052CC;
+}
+
+body.dark-theme .sp-line:focus {
+  background: rgba(56, 139, 255, 0.14);
+  box-shadow: inset 2px 0 0 #388BFF;
+}
+
+.sp-line[data-type="scene"] {
+  text-transform: uppercase;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  margin-top: 18px;
+  background: rgba(223, 225, 230, 0.35);
+  color: #172B4D;
+}
+
+body.dark-theme .sp-line[data-type="scene"] {
+  background: rgba(56, 139, 255, 0.14);
+  color: #F0F4F8;
+}
+
+.sp-line[data-type="action"] {
+  margin-top: 10px;
+}
+
+.sp-line[data-type="character"] {
+  text-transform: uppercase;
+  font-weight: 700;
+  margin-top: 14px;
+  padding-left: 192px;
+  color: #0052CC;
+}
+
+body.dark-theme .sp-line[data-type="character"] {
+  color: #58A6FF;
+}
+
+.sp-line[data-type="dialogue"] {
+  margin-top: 0;
+  padding-left: 96px;
+  padding-right: 96px;
+}
+
+.sp-line[data-type="parenthetical"] {
+  padding-left: 144px;
+  padding-right: 144px;
+  font-style: italic;
+  color: #42526E;
+  margin-top: 0;
+}
+
+body.dark-theme .sp-line[data-type="parenthetical"] {
+  color: #9FB1C6;
+}
+
+.sp-line[data-type="transition"] {
+  text-align: right;
+  text-transform: uppercase;
+  font-weight: 700;
+  margin-top: 14px;
+  color: #172B4D;
+}
+
+body.dark-theme .sp-line[data-type="transition"] {
+  color: #E6EDF3;
+}
+
+.sp-line[data-type="note"] {
+  color: #0052CC;
+  font-style: italic;
+  background: #DEEBFF;
+  padding: 4px 12px;
+  border-radius: 4px;
+  margin: 8px 0;
+}
+
+body.dark-theme .sp-line[data-type="note"] {
+  color: #79C0FF;
+  background: rgba(56, 139, 255, 0.16);
+}
+
+.sp-line[data-type="none"] {
+  margin-top: 4px;
+}
+
+/* Responsive Tablet & Smartphone adaptations so screenplay pages never overflow horizontally */
+@media (max-width: 900px) {
+  .sp-page-card {
+    width: calc(100% - 16px);
+    min-height: 760px;
+  }
+  .sp-page-inner {
+    min-height: 760px;
+    padding: 36px 28px !important;
+    font-size: 11pt;
+  }
+  .sp-line {
+    font-size: 11pt;
+  }
+  .sp-line[data-type="character"] {
+    padding-left: 28%;
+  }
+  .sp-line[data-type="dialogue"] {
+    padding-left: 12%;
+    padding-right: 12%;
+  }
+  .sp-line[data-type="parenthetical"] {
+    padding-left: 18%;
+    padding-right: 18%;
+  }
+}
+
+/* Google Docs Mobile Reflow View (< 768px) — Desktop (>= 768px) remains 100% untouched */
+@media (max-width: 767px) {
+  .sp-editor-canvas {
+    background-color: #FFFFFF !important;
+  }
+  body.dark-theme .sp-editor-canvas {
+    background-color: #141A23 !important;
+  }
+  .sp-page-card {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-height: 480px !important;
+    border-left: none !important;
+    border-right: none !important;
+    border-top: none !important;
+    border-bottom: 1px dashed #C1C7D0 !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+  }
+  body.dark-theme .sp-page-card {
+    border-bottom-color: #2A3442 !important;
+  }
+  .sp-page-inner {
+    min-height: 480px !important;
+    padding: 18px 16px 36px 16px !important;
+    font-size: 15px !important;
+    line-height: 1.6 !important;
+  }
+  .sp-line {
+    font-size: 15px !important;
+    line-height: 1.6 !important;
+  }
+  .sp-line[data-type="scene"] {
+    padding-left: 32px !important;
+    padding-right: 32px !important;
+    border-radius: 6px;
+  }
+  .sp-line[data-type="character"] {
+    padding-left: 22% !important;
+  }
+  .sp-line[data-type="dialogue"] {
+    padding-left: 8% !important;
+    padding-right: 6% !important;
+  }
+  .sp-line[data-type="parenthetical"] {
+    padding-left: 14% !important;
+    padding-right: 12% !important;
+  }
+}
+
+/* Print media support for direct PDF/Print without window.open — always white paper & dark ink */
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  .sp-pages-print-area,
+  .sp-pages-print-area * {
+    visibility: visible;
+  }
+  .sp-pages-print-area {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+  }
+  .sp-page-card,
+  body.dark-theme .sp-page-card {
+    background: #FFFFFF !important;
+    color: #172B4D !important;
+    box-shadow: none !important;
+    border: none !important;
+    page-break-after: always;
+  }
+  .sp-page-inner,
+  body.dark-theme .sp-page-inner,
+  .sp-line,
+  body.dark-theme .sp-line {
+    color: #172B4D !important;
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   STUDIO ANIMATION EFFECTS SUITE (Controlled by Account Settings ON / OFF)
+   Cinema-grade pro easing, GPU compositor-only properties, desktop hover vs.
+   mobile touch separation, and automatic prefers-reduced-motion compliance.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+:root {
+  --fs-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --fs-ease-in: cubic-bezier(0.4, 0, 1, 1);
+  --fs-ease-std: cubic-bezier(0.22, 1, 0.36, 1);
+  --fs-dur-fast: 120ms;
+  --fs-dur-normal: 200ms;
+  --fs-dur-slow: 280ms;
+}
+
+@keyframes fsViewEnter {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes fsDrillForward {
+  0% {
+    opacity: 0;
+    transform: translate3d(20px, 0, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes fsDrillBack {
+  0% {
+    opacity: 0;
+    transform: translate3d(-20px, 0, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes fsBackdropFade {
+  0% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes fsModalPop {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes fsSheetSlideUp {
+  0% {
+    opacity: 0.4;
+    transform: translate3d(0, 100%, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes fsPopoverIn {
+  0% {
+    opacity: 0;
+    transform: scale(0.95) translate3d(0, -4px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes fsItemPop {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 5px, 0) scale(0.985);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes fsToastSlideUp {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes fsLivePulse {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.55;
+    transform: scale(1.14);
+  }
+}
+
+@keyframes fsCopyCheckPop {
+  0% {
+    opacity: 0;
+    transform: scale(0.55) rotate(-14deg);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(1.12) rotate(0deg);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes fsSceneSpotlight {
+  0% {
+    box-shadow: 0 0 0 0 rgba(0, 82, 204, 0.35);
+    background-color: rgba(38, 132, 255, 0.22);
+  }
+  100% {
+    box-shadow: 0 0 0 10px rgba(0, 82, 204, 0);
+    background-color: transparent;
+  }
+}
+
+@keyframes fsItemHighlight {
+  0% {
+    box-shadow: 0 0 0 2px rgba(0, 82, 204, 0.42);
+    background-color: rgba(38, 132, 255, 0.1);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(0, 82, 204, 0);
+    background-color: transparent;
+  }
+}
+
+@keyframes fsMsgIn {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0) scale(0.985);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes fsLightboxZoom {
+  0% {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes fsBadgePop {
+  0% {
+    transform: scale(0.75);
+  }
+  60% {
+    transform: scale(1.15);
+  }
+  100% {
+    transform: none;
+  }
+}
+
+@keyframes fsSkeletonShimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+/* ── Neutral Skeleton Shimmer (Light & Dark) ── */
+.fs-skeleton-shimmer {
+  background: linear-gradient(
+    90deg,
+    var(--bg-subtle) 25%,
+    var(--border-lt) 50%,
+    var(--bg-subtle) 75%
+  );
+  background-size: 200% 100%;
+}
+
+body.fs-animations-enabled .fs-skeleton-shimmer {
+  animation: fsSkeletonShimmer 1.35s ease-in-out infinite;
+}
+
+/* ── Smooth Image Fade-In on Load ── */
+.fs-img-fade {
+  transition: opacity 220ms var(--fs-ease-out);
+}
+.fs-img-loading {
+  opacity: 0;
+}
+.fs-img-loaded {
+  opacity: 1;
+}
+
+/* ── Accordion Smooth Collapse/Expand (CSS Grid Row Trick) ── */
+.fs-accordion-grid {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows 220ms var(--fs-ease-out),
+    opacity 180ms ease-out;
+}
+.fs-accordion-grid[data-open="true"] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+.fs-accordion-inner {
+  overflow: hidden;
+}
+
+/* ── Active ONLY when Account Setting "Animation Effects" is ON ── */
+/* Use fill-mode `backwards` so no permanent transform containing-block traps position:fixed modals */
+body.fs-animations-enabled .fs-anim-view {
+  animation: fsViewEnter 190ms var(--fs-ease-out) backwards;
+}
+
+body.fs-animations-enabled .fs-drill-forward {
+  animation: fsDrillForward 220ms var(--fs-ease-out) backwards;
+}
+
+body.fs-animations-enabled .fs-drill-back {
+  animation: fsDrillBack 220ms var(--fs-ease-out) backwards;
+}
+
+body.fs-animations-enabled .fs-anim-backdrop {
+  animation: fsBackdropFade 160ms ease-out backwards;
+}
+
+body.fs-animations-enabled .fs-anim-modal {
+  animation: fsModalPop 200ms var(--fs-ease-out) backwards;
+}
+
+/* Mobile native bottom-sheet animation on < 768px, crisp modal on >= 768px */
+@media (max-width: 767px) {
+  body.fs-animations-enabled .fs-sheet-mobile {
+    animation: fsSheetSlideUp 240ms var(--fs-ease-out) backwards;
+  }
+}
+@media (min-width: 768px) {
+  body.fs-animations-enabled .fs-sheet-mobile {
+    animation: fsModalPop 200ms var(--fs-ease-out) backwards;
+  }
+}
+
+/* Origin-aware popovers & dropdowns */
+body.fs-animations-enabled .fs-popover-in {
+  animation: fsPopoverIn 140ms var(--fs-ease-out) backwards;
+}
+.fs-popover-tr {
+  transform-origin: top right;
+}
+.fs-popover-tl {
+  transform-origin: top left;
+}
+.fs-popover-br {
+  transform-origin: bottom right;
+}
+
+body.fs-animations-enabled .fs-anim-item {
+  animation: fsItemPop 180ms var(--fs-ease-out) backwards;
+}
+
+/* Sliding active tab indicator (compositor-only translate3d + width) */
+.fs-tab-indicator {
+  pointer-events: none;
+  will-change: transform, width;
+}
+body.fs-animations-enabled .fs-tab-indicator-animated {
+  transition:
+    transform 220ms var(--fs-ease-out),
+    width 220ms var(--fs-ease-out),
+    opacity 140ms ease;
+}
+
+/* Desktop sidebar rail & inspector glide */
+body.fs-animations-enabled .fs-rail-glide {
+  transition:
+    width 220ms var(--fs-ease-out),
+    transform 220ms var(--fs-ease-out),
+    opacity 180ms ease;
+}
+
+body.fs-animations-enabled .fs-inspector-glide {
+  animation: fsDrillForward 200ms var(--fs-ease-out) backwards;
+}
+
+/* Mobile bottom nav micro-motion */
+body.fs-animations-enabled .fs-nav-tap {
+  transition:
+    transform 130ms var(--fs-ease-out),
+    color 150ms ease,
+    background-color 150ms ease;
+}
+body.fs-animations-enabled .fs-nav-tap:active {
+  transform: scale(0.92);
+}
+
+body.fs-animations-enabled .fs-badge-pop {
+  animation: fsBadgePop 220ms var(--fs-ease-out) both;
+}
+
+/* Mobile sticky action bar / filter polish */
+body.fs-animations-enabled .fs-sticky-bar {
+  animation: fsViewEnter 180ms var(--fs-ease-out) both;
+  transition:
+    transform 200ms var(--fs-ease-out),
+    opacity 180ms ease,
+    background-color 180ms ease;
+}
+
+/* Copy -> Check morph & Task Check completion pop */
+body.fs-animations-enabled .fs-copy-check-pop,
+body.fs-animations-enabled .fs-check-pop {
+  animation: fsCopyCheckPop 200ms var(--fs-ease-out) both;
+}
+
+/* Screenplay scene-jump spotlight (calm, distraction-free) */
+body.fs-animations-enabled .fs-scene-spotlight {
+  animation: fsSceneSpotlight 720ms var(--fs-ease-out) both;
+  border-radius: 4px;
+}
+
+/* Newly created / restored list item soft highlight */
+body.fs-animations-enabled .fs-item-highlight {
+  animation: fsItemHighlight 780ms var(--fs-ease-out) both;
+}
+
+/* Soft fade-out when deleting/moving to Recycle Bin */
+body.fs-animations-enabled .fs-item-removing {
+  opacity: 0 !important;
+  transform: translate3d(10px, 0, 0) scale(0.97) !important;
+  transition:
+    opacity 160ms var(--fs-ease-in),
+    transform 160ms var(--fs-ease-in) !important;
+  pointer-events: none;
+}
+
+/* Incoming chat message slide-in */
+body.fs-animations-enabled .fs-msg-in {
+  animation: fsMsgIn 180ms var(--fs-ease-out) both;
+}
+
+/* Lightbox zoom & frame cross-fade */
+body.fs-animations-enabled .fs-lightbox-in {
+  animation: fsLightboxZoom 210ms var(--fs-ease-out) both;
+}
+
+/* Tactile Action Button & "+ Click Smooth Pop" */
+body.fs-animations-enabled .fs-btn-pop {
+  transition:
+    transform 140ms var(--fs-ease-out),
+    box-shadow 160ms ease,
+    background-color 140ms ease,
+    border-color 140ms ease,
+    color 140ms ease;
+}
+body.fs-animations-enabled .fs-btn-pop:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+/* Dedicated "+ Click Smooth Pop" */
+body.fs-animations-enabled .fs-plus-pop {
+  transition:
+    transform 160ms var(--fs-ease-out),
+    box-shadow 180ms ease,
+    background-color 140ms ease,
+    border-color 140ms ease;
+}
+body.fs-animations-enabled .fs-plus-pop svg:first-child {
+  transition: transform 200ms var(--fs-ease-out);
+}
+body.fs-animations-enabled .fs-plus-pop:active:not(:disabled) {
+  transform: scale(0.95);
+}
+
+/* Card & Table Row Hover Lift — STRICTLY Desktop Pointer Only (no mobile sticky hover) */
+body.fs-animations-enabled .fs-card-hover {
+  transition:
+    transform 180ms var(--fs-ease-out),
+    box-shadow 180ms ease,
+    border-color 150ms ease;
+}
+body.fs-animations-enabled .fs-card-hover:active {
+  transform: scale(0.99);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  body.fs-animations-enabled .fs-btn-pop:hover:not(:disabled) {
+    transform: translate3d(0, -1px, 0);
+  }
+  body.fs-animations-enabled .fs-plus-pop:hover:not(:disabled) {
+    transform: translate3d(0, -1px, 0);
+    box-shadow: 0 6px 16px -4px rgba(0, 82, 204, 0.3);
+  }
+  body.fs-animations-enabled .fs-plus-pop:hover:not(:disabled) svg:first-child {
+    transform: rotate(90deg);
+  }
+  body.fs-animations-enabled .fs-card-hover:hover {
+    transform: translate3d(0, -2px, 0);
+    box-shadow: 0 10px 24px -8px rgba(0, 82, 204, 0.16);
+  }
+  body.fs-animations-enabled .fs-status-pop:hover {
+    transform: scale(1.02);
+  }
+  body.fs-animations-enabled .fs-theme-toggle:hover svg {
+    transform: rotate(22deg) scale(1.08);
+  }
+  body.fs-animations-enabled .fs-media-zoom:hover {
+    transform: scale(1.03);
+  }
+}
+
+.fs-media-zoom {
+  transition: transform 220ms var(--fs-ease-out);
+  will-change: transform;
+}
+
+/* Status Pill & Timer Badge Pop */
+body.fs-animations-enabled .fs-status-pop {
+  transition:
+    transform 150ms var(--fs-ease-out),
+    background-color 150ms ease,
+    border-color 150ms ease;
+}
+body.fs-animations-enabled .fs-status-pop:active {
+  transform: scale(0.96);
+}
+
+/* Live Running Timer Pulse Indicator */
+body.fs-animations-enabled .fs-live-pulse {
+  animation: fsLivePulse 1.8s ease-in-out infinite;
+}
+
+/* Smooth Progress Bar Glide (GPU-friendly transform/width) */
+body.fs-animations-enabled .fs-progress-bar {
+  transition:
+    transform 420ms var(--fs-ease-out),
+    width 420ms var(--fs-ease-out);
+  transform-origin: left center;
+  will-change: transform, width;
+}
+
+/* Theme Toggle Sun/Moon Spin */
+body.fs-animations-enabled .fs-theme-toggle svg {
+  transition: transform 240ms var(--fs-ease-out);
+}
+
+/* Toast Notification Enter */
+body.fs-animations-enabled .fs-toast-pop {
+  animation: fsToastSlideUp 200ms var(--fs-ease-out) both;
+}
+
+/* Backup & Restore Live Progress Shimmer & Completion Celebration */
+@keyframes fsBackupBarShimmer {
+  0% {
+    transform: translate3d(-100%, 0, 0);
+  }
+  100% {
+    transform: translate3d(200%, 0, 0);
+  }
+}
+
+@keyframes fsBackupCompletePop {
+  0% {
+    opacity: 0.4;
+    transform: scale(0.65);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(1.12);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes fsBackupCompleteRing {
+  0% {
+    box-shadow: 0 0 0 0 rgba(0, 135, 90, 0.45);
+  }
+  100% {
+    box-shadow: 0 0 0 12px rgba(0, 135, 90, 0);
+  }
+}
+
+.fs-backup-card-enter {
+  animation: fsItemPop 200ms var(--fs-ease-out) backwards;
+}
+
+.fs-backup-progress-shimmer {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.42) 50%,
+    transparent 100%
+  );
+  width: 55%;
+  animation: fsBackupBarShimmer 1.15s ease-in-out infinite;
+  will-change: transform;
+}
+
+.fs-backup-complete-pop {
+  animation: fsBackupCompletePop 340ms var(--fs-ease-out) both;
+}
+
+.fs-backup-complete-ring {
+  animation:
+    fsBackupCompletePop 340ms var(--fs-ease-out) both,
+    fsBackupCompleteRing 680ms var(--fs-ease-out) 80ms both;
+}
+
+/* ── When Account Setting "Animation Effects" is OFF OR OS Reduced Motion is ON ── */
+body.fs-animations-disabled *,
+body.fs-animations-disabled *::before,
+body.fs-animations-disabled *::after {
+  animation-duration: 0s !important;
+  animation-delay: 0s !important;
+  transition-duration: 0s !important;
+  transition-delay: 0s !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body.fs-animations-enabled *,
+  body.fs-animations-enabled *::before,
+  body.fs-animations-enabled *::after,
+  .fs-backup-card-enter,
+  .fs-backup-progress-shimmer,
+  .fs-backup-complete-pop,
+  .fs-backup-complete-ring {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+

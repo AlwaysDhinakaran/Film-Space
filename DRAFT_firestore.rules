@@ -1,0 +1,447 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global Safety Net (Default-Deny Catch-All)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 2. Hardened Global Primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isMasterAdmin() {
+      return isVerified() && request.auth.token.email == 'info.dhinakaran@gmail.com';
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isActiveMember(workspaceId) {
+      return isVerified() &&
+        exists(/databases/$(database)/documents/workspaces/$(workspaceId)/members/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/workspaces/$(workspaceId)/members/$(request.auth.uid)).data.status == 'active';
+    }
+
+    // 3. Entity Validation Blueprints (Anti-Update-Gap)
+    function isValidWorkspace(data) {
+      return data.keys().hasAll([
+          'workspaceId',
+          'ownerId',
+          'studioName',
+          'defaultMargin',
+          'draftEdgeShadow',
+          'activeAccessKey',
+          'memberCount',
+          'memberSummaries',
+          'projects',
+          'screenplays',
+          'tasks',
+          'moduleRecords',
+          'bin',
+          'updatedByUid',
+          'updatedByName',
+          'updatedByRole',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'workspaceId',
+          'ownerId',
+          'studioName',
+          'defaultMargin',
+          'draftEdgeShadow',
+          'activeAccessKey',
+          'memberCount',
+          'memberSummaries',
+          'projects',
+          'screenplays',
+          'tasks',
+          'moduleRecords',
+          'bin',
+          'deletedModuleRecordIds',
+          'updatedByUid',
+          'updatedByName',
+          'updatedByRole',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.workspaceId is string && data.workspaceId.size() >= 1 && data.workspaceId.size() <= 64 && data.workspaceId.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 && data.ownerId.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.studioName is string && data.studioName.size() >= 1 && data.studioName.size() <= 120 &&
+        data.defaultMargin is string && data.defaultMargin.size() <= 16 && (data.defaultMargin == 'normal' || data.defaultMargin == 'narrow') &&
+        data.draftEdgeShadow is bool &&
+        data.activeAccessKey is string && data.activeAccessKey.size() >= 6 && data.activeAccessKey.size() <= 32 && data.activeAccessKey.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.memberCount is int && data.memberCount >= 1 && data.memberCount <= 10 &&
+        data.memberSummaries is list && data.memberSummaries.size() >= 1 && data.memberSummaries.size() <= 10 && data.memberSummaries[0] is map &&
+        data.projects is list && data.projects.size() <= 50 && (data.projects.size() == 0 || data.projects[0] is map) &&
+        data.screenplays is list && data.screenplays.size() <= 100 && (data.screenplays.size() == 0 || data.screenplays[0] is map) &&
+        data.tasks is list && data.tasks.size() <= 200 && (data.tasks.size() == 0 || data.tasks[0] is map) &&
+        data.moduleRecords is list && data.moduleRecords.size() <= 200 && (data.moduleRecords.size() == 0 || data.moduleRecords[0] is map) &&
+        data.bin is list && data.bin.size() <= 50 && (data.bin.size() == 0 || data.bin[0] is map) &&
+        (!('deletedModuleRecordIds' in data) || (data.deletedModuleRecordIds is list && data.deletedModuleRecordIds.size() <= 500 && (data.deletedModuleRecordIds.size() == 0 || data.deletedModuleRecordIds[0] is string))) &&
+        data.updatedByUid is string && data.updatedByUid.size() >= 1 && data.updatedByUid.size() <= 128 && data.updatedByUid.matches('^[a-zA-Z0-9_\\-]+$') && data.updatedByUid == request.auth.uid &&
+        data.updatedByName is string && data.updatedByName.size() >= 1 && data.updatedByName.size() <= 80 &&
+        data.updatedByRole is string && data.updatedByRole.size() >= 1 && data.updatedByRole.size() <= 60 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidTeamMember(data) {
+      return data.keys().hasAll([
+          'uid',
+          'workspaceId',
+          'displayName',
+          'role',
+          'accessKeyUsed',
+          'status',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'uid',
+          'workspaceId',
+          'displayName',
+          'role',
+          'accessKeyUsed',
+          'status',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128 && data.uid.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.workspaceId is string && data.workspaceId.size() >= 1 && data.workspaceId.size() <= 64 && data.workspaceId.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+        data.role is string && data.role.size() >= 1 && data.role.size() <= 60 &&
+        data.accessKeyUsed is string && data.accessKeyUsed.size() >= 6 && data.accessKeyUsed.size() <= 32 && data.accessKeyUsed.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.status is string && data.status.size() <= 16 && (data.status == 'active' || data.status == 'revoked') &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAccessKey(data) {
+      return data.keys().hasAll([
+          'keyCode',
+          'workspaceId',
+          'ownerId',
+          'active',
+          'maxMembers',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'keyCode',
+          'workspaceId',
+          'ownerId',
+          'active',
+          'maxMembers',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keyCode is string && data.keyCode.size() >= 6 && data.keyCode.size() <= 32 && data.keyCode.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.workspaceId is string && data.workspaceId.size() >= 1 && data.workspaceId.size() <= 64 && data.workspaceId.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 && data.ownerId.matches('^[a-zA-Z0-9_\\-]+$') && data.ownerId == request.auth.uid &&
+        data.active is bool &&
+        data.maxMembers is int && data.maxMembers >= 1 && data.maxMembers <= 10 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidTeamUserCredential(data) {
+      return data.keys().hasAll([
+          'credentialId',
+          'workspaceId',
+          'userId',
+          'displayName',
+          'email',
+          'role',
+          'permission',
+          'passwordHash',
+          'mustChangePassword',
+          'accessKey',
+          'status',
+          'createdByUid',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'credentialId',
+          'workspaceId',
+          'userId',
+          'displayName',
+          'email',
+          'role',
+          'permission',
+          'permissionPresetId',
+          'permissionPresetName',
+          'assignedPresetSnapshotJson',
+          'passwordHash',
+          'mustChangePassword',
+          'accessKey',
+          'status',
+          'createdByUid',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.credentialId is string && data.credentialId.size() >= 3 && data.credentialId.size() <= 64 && data.credentialId.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.workspaceId is string && data.workspaceId.size() >= 1 && data.workspaceId.size() <= 64 && data.workspaceId.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.userId is string && data.userId.size() >= 3 && data.userId.size() <= 64 && data.userId.matches('^[a-zA-Z0-9_\\-]+$') && data.userId == data.credentialId &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 120 &&
+        data.role is string && data.role.size() >= 1 && data.role.size() <= 60 && data.role != 'Master Admin' &&
+        data.permission is string && data.permission.size() <= 16 && (data.permission == 'view' || data.permission == 'comment' || data.permission == 'edit' || data.permission == 'full') &&
+        (!('permissionPresetId' in data) || (data.permissionPresetId is string && data.permissionPresetId.size() >= 1 && data.permissionPresetId.size() <= 80 && data.permissionPresetId.matches('^[a-zA-Z0-9_\\-]+$'))) &&
+        (!('permissionPresetName' in data) || (data.permissionPresetName is string && data.permissionPresetName.size() >= 1 && data.permissionPresetName.size() <= 120)) &&
+        (!('assignedPresetSnapshotJson' in data) || (data.assignedPresetSnapshotJson is string && data.assignedPresetSnapshotJson.size() <= 12000)) &&
+        data.passwordHash is string && data.passwordHash.size() >= 4 && data.passwordHash.size() <= 128 &&
+        data.mustChangePassword is bool &&
+        data.accessKey is string && data.accessKey.size() >= 6 && data.accessKey.size() <= 32 && data.accessKey.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.status is string && data.status.size() <= 16 && (data.status == 'active' || data.status == 'suspended') &&
+        data.createdByUid is string && data.createdByUid.size() >= 1 && data.createdByUid.size() <= 128 && data.createdByUid.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // 4. Collection Match Blocks
+    match /workspaces/{workspaceId} {
+      allow get: if isSignedIn() && isVerified() && isValidId(workspaceId) && (isMasterAdmin() || isActiveMember(workspaceId));
+      allow list: if false;
+
+      allow create: if isSignedIn() &&
+        isVerified() &&
+        isValidId(workspaceId) &&
+        isValidWorkspace(incoming()) &&
+        incoming().workspaceId == workspaceId &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        isMasterAdmin();
+
+      allow update: if isSignedIn() &&
+        isVerified() &&
+        isValidId(workspaceId) &&
+        isValidWorkspace(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().workspaceId == existing().workspaceId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          // Action 1: Master Admin full update, key rotation, or roster management
+          (isMasterAdmin() && incoming().diff(existing()).affectedKeys().hasOnly([
+            'studioName',
+            'defaultMargin',
+            'draftEdgeShadow',
+            'activeAccessKey',
+            'memberCount',
+            'memberSummaries',
+            'projects',
+            'screenplays',
+            'tasks',
+            'moduleRecords',
+            'bin',
+            'deletedModuleRecordIds',
+            'updatedByUid',
+            'updatedByName',
+            'updatedByRole',
+            'updatedAt'
+          ])) ||
+          // Action 2: Active team member registering into roster (capped at 10 members)
+          (isActiveMember(workspaceId) &&
+            existing().memberCount < 10 &&
+            incoming().memberCount <= 10 &&
+            incoming().activeAccessKey == existing().activeAccessKey &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'memberCount',
+              'memberSummaries',
+              'updatedByUid',
+              'updatedByName',
+              'updatedByRole',
+              'updatedAt'
+            ])) ||
+          // Action 3: Active team member syncing workspace content
+          (isActiveMember(workspaceId) &&
+            incoming().activeAccessKey == existing().activeAccessKey &&
+            incoming().memberCount == existing().memberCount &&
+            incoming().memberSummaries == existing().memberSummaries &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'studioName',
+              'defaultMargin',
+              'draftEdgeShadow',
+              'projects',
+              'screenplays',
+              'tasks',
+              'moduleRecords',
+              'bin',
+              'deletedModuleRecordIds',
+              'updatedByUid',
+              'updatedByName',
+              'updatedByRole',
+              'updatedAt'
+            ]))
+        );
+
+      allow delete: if false;
+
+      match /members/{memberId} {
+        allow get: if isSignedIn() && isVerified() && isValidId(workspaceId) && isValidId(memberId) && (request.auth.uid == memberId || isMasterAdmin() || isActiveMember(workspaceId));
+        allow list: if false;
+
+        allow create: if isSignedIn() &&
+          isVerified() &&
+          isValidId(workspaceId) &&
+          isValidId(memberId) &&
+          isValidTeamMember(incoming()) &&
+          incoming().uid == memberId &&
+          incoming().uid == request.auth.uid &&
+          incoming().workspaceId == workspaceId &&
+          incoming().status == 'active' &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time && (
+            isMasterAdmin() || (
+              incoming().role != 'Master Admin' &&
+              exists(/databases/$(database)/documents/workspaces/$(workspaceId)) &&
+              get(/databases/$(database)/documents/workspaces/$(workspaceId)).data.activeAccessKey == incoming().accessKeyUsed &&
+              get(/databases/$(database)/documents/workspaces/$(workspaceId)).data.memberCount < 10 &&
+              exists(/databases/$(database)/documents/accessKeys/$(incoming().accessKeyUsed)) &&
+              get(/databases/$(database)/documents/accessKeys/$(incoming().accessKeyUsed)).data.active == true
+            )
+          );
+
+        allow update: if isSignedIn() &&
+          isVerified() &&
+          isValidId(workspaceId) &&
+          isValidId(memberId) &&
+          isValidTeamMember(incoming()) &&
+          incoming().uid == existing().uid &&
+          incoming().workspaceId == existing().workspaceId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time && (
+            // Action 1: Master Admin updating or revoking member
+            (isMasterAdmin() && incoming().diff(existing()).affectedKeys().hasOnly([
+              'displayName',
+              'role',
+              'accessKeyUsed',
+              'status',
+              'updatedAt'
+            ])) ||
+            // Action 2: Active member updating their own display name or non-admin role
+            (request.auth.uid == memberId &&
+              existing().status == 'active' &&
+              incoming().status == 'active' &&
+              incoming().role != 'Master Admin' &&
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'displayName',
+                'role',
+                'updatedAt'
+              ]))
+          );
+
+        allow delete: if isSignedIn() && isVerified() && isValidId(workspaceId) && isValidId(memberId) && isMasterAdmin();
+      }
+
+      match /credentials/{credentialId} {
+        allow get: if isSignedIn() && isVerified() && isValidId(workspaceId) && isValidId(credentialId) && (isMasterAdmin() || (resource != null && request.auth.token.email == existing().email));
+        allow list: if false;
+
+        allow create: if isSignedIn() &&
+          isVerified() &&
+          isValidId(workspaceId) &&
+          isValidId(credentialId) &&
+          isValidTeamUserCredential(incoming()) &&
+          incoming().credentialId == credentialId &&
+          incoming().workspaceId == workspaceId &&
+          incoming().createdByUid == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          isMasterAdmin() &&
+          exists(/databases/$(database)/documents/workspaces/$(workspaceId));
+
+        allow update: if isSignedIn() &&
+          isVerified() &&
+          isValidId(workspaceId) &&
+          isValidId(credentialId) &&
+          isValidTeamUserCredential(incoming()) &&
+          incoming().credentialId == existing().credentialId &&
+          incoming().userId == existing().userId &&
+          incoming().workspaceId == existing().workspaceId &&
+          incoming().createdByUid == existing().createdByUid &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time && (
+            // Action 1: Master Admin updating user credentials, permission level, custom role preset, or status
+            (isMasterAdmin() && incoming().diff(existing()).affectedKeys().hasOnly([
+              'displayName',
+              'email',
+              'role',
+              'permission',
+              'permissionPresetId',
+              'permissionPresetName',
+              'assignedPresetSnapshotJson',
+              'passwordHash',
+              'mustChangePassword',
+              'accessKey',
+              'status',
+              'updatedAt'
+            ])) ||
+            // Action 2: Active user updating their own password on first login
+            (request.auth.token.email == existing().email &&
+              existing().status == 'active' &&
+              incoming().status == 'active' &&
+              incoming().permission == existing().permission &&
+              incoming().role == existing().role &&
+              incoming().email == existing().email &&
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'passwordHash',
+                'mustChangePassword',
+                'updatedAt'
+              ]))
+          );
+
+        allow delete: if isSignedIn() && isVerified() && isValidId(workspaceId) && isValidId(credentialId) && isMasterAdmin();
+      }
+    }
+
+    match /accessKeys/{keyId} {
+      allow get: if isSignedIn() && isVerified() && isValidId(keyId);
+      allow list: if false;
+
+      allow create: if isSignedIn() &&
+        isVerified() &&
+        isValidId(keyId) &&
+        isValidAccessKey(incoming()) &&
+        incoming().keyCode == keyId &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        isMasterAdmin();
+
+      allow update: if isSignedIn() &&
+        isVerified() &&
+        isValidId(keyId) &&
+        isValidAccessKey(incoming()) &&
+        incoming().keyCode == existing().keyCode &&
+        incoming().workspaceId == existing().workspaceId &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        isMasterAdmin() &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'active',
+          'maxMembers',
+          'updatedAt'
+        ]);
+
+      allow delete: if isSignedIn() && isVerified() && isValidId(keyId) && isMasterAdmin();
+    }
+  }
+}

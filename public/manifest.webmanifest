@@ -1,0 +1,50 @@
+{
+  "id": "/",
+  "name": "Film Studio — End to End Film Workspace",
+  "short_name": "Film Studio",
+  "description": "Production management, A4 screenplay writing, breakdowns, shot lists, and scheduling.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "theme_color": "#0f172a",
+  "background_color": "#090d16",
+  "icons": [
+    {
+      "src": "/favicon.ico",
+      "sizes": "1254x1254",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ],
+  "categories": ["productivity", "entertainment", "utilities"],
+  "shortcuts": [
+    {
+      "name": "Screenplay Writer",
+      "short_name": "Screenplay",
+      "description": "Write industry standard screenplay with live A4 pagination",
+      "url": "/?tab=screenplay",
+      "icons": [{ "src": "/favicon.ico", "sizes": "1254x1254", "type": "image/png" }]
+    },
+    {
+      "name": "Shot List",
+      "short_name": "Shots",
+      "description": "Cinematography breakdown and camera setup list",
+      "url": "/?tab=shots",
+      "icons": [{ "src": "/favicon.ico", "sizes": "1254x1254", "type": "image/png" }]
+    },
+    {
+      "name": "Production Schedule",
+      "short_name": "Schedule",
+      "description": "Shooting calendar and day breakdowns",
+      "url": "/?tab=schedule",
+      "icons": [{ "src": "/favicon.ico", "sizes": "1254x1254", "type": "image/png" }]
+    }
+  ]
+}

@@ -1,0 +1,688 @@
+{
+  "schemaVersion": "1.0",
+  "syncedAt": "2026-12-09T10:04:37.387Z",
+  "studioName": "Film Studio Production",
+  "defaultMargin": "normal",
+  "draftEdgeShadow": true,
+  "projects": [],
+  "screenplaysByProject": {},
+  "tasks": [],
+  "moduleRecords": [
+    {
+      "id": "mod-team-chats-live-relay",
+      "projectId": "global",
+      "category": "Team Chats",
+      "title": "Team Chats Live Relay (12 Channels, 11 Active Msgs, 19.5 KB)",
+      "subtitle": "Rolling Firestore Relay (Max 100 msgs/channel · Full history in Google Drive & Local Backup)",
+      "details": "{\"schemaVersion\":\"1.0\",\"exportedAt\":\"2026-12-08T11:36:35.062Z\",\"rollingCloudLimitPerChannel\":100,\"lastGoogleDriveBackupAt\":\"2026-12-07T11:06:17.079Z\",\"autoBackupEvery24h\":true,\"restoredAt\":1796645585637,\"presenceByUser\":{\"X742672\":\"available\",\"MASTER-01\":\"available\"},\"deletedMessageIds\":[\"msg-seed-ann-1\",\"msg-chan-studio-announcements-1794308175770-wwor\",\"msg-chan-studio-announcements-1794308188489-ihhm\",\"msg-chan-studio-announcements-1794309457555-qh0j\",\"msg-chan-studio-announcements-1794309503269-qgql\",\"msg-chan-studio-announcements-1794309528526-7oo6\",\"msg-chan-studio-announcements-1794309569219-j1rg\",\"msg-chan-studio-announcements-1794309992347-gfj6\",\"msg-chan-studio-announcements-1794395537074-50l9\",\"msg-chan-studio-announcements-1794395567640-u6f0\",\"msg-chan-studio-announcements-1794395579109-700k\",\"msg-chan-studio-announcements-1794396752056-7b80\",\"msg-chan-studio-announcements-1794398533905-aa1p\",\"msg-seed-proj-proj-1-1\",\"msg-chan-project-proj-1-1794300860561-kngs\",\"msg-chan-project-proj-1-1794329760185-6o1b\",\"msg-chan-project-proj-1-1794329845482-pw4a\",\"msg-chan-project-proj-1-1794329853474-80gb\",\"msg-chan-group-grp-direction-1794329761565-axiq\",\"msg-chan-group-grp-direction-1794329846983-jb2z\",\"msg-chan-dm-1794302768688-36lu-1794302771912-yugf\",\"msg-chan-dm-1794302768688-36lu-1794308007404-azao\",\"msg-chan-dm-1794302768688-36lu-1794308018974-ru36\",\"msg-chan-dm-1794302768688-36lu-1794308032686-pj7r\",\"msg-chan-dm-1794302768688-36lu-1794308336737-7odj\",\"msg-chan-dm-1794302768688-36lu-1794308426255-t143\",\"msg-chan-dm-1794302768688-36lu-1794310172172-dkzp\",\"msg-chan-dm-1794302768688-36lu-1794310182572-3o57\",\"msg-chan-dm-1794302768688-36lu-1794310436675-l4tw\",\"msg-chan-dm-1794302768688-36lu-1794312089176-plhn\",\"msg-chan-dm-1794302768688-36lu-1794313754627-ocbp\",\"msg-chan-dm-1794302768688-36lu-1794392967067-2mmh\",\"msg-chan-dm-1794306331057-mmk4-1794306347708-o9fr\",\"msg-chan-dm-1794306331057-mmk4-1794306356985-54n3\",\"msg-chan-dm-1794306331057-mmk4-1794306905633-vi6n\",\"msg-chan-dm-1794306331057-mmk4-1794397441618-umdl\",\"msg-chan-custom-1794306935879-h2ck-1794306955096-ozw0\",\"msg-chan-custom-1794306935879-h2ck-1794399261304-x6pi\",\"msg-chan-dm-FS-USR-01-MASTER-01-1794329758832-z8iq\",\"msg-chan-dm-FS-USR-01-MASTER-01-1794329844048-6un5\",\"msg-chan-dm-FS-USR-01-MASTER-01-1794329851834-es8y\",\"msg-chan-dm-FS-USR-01-MASTER-01-1794329928624-72jy\",\"msg-chan-dm-FS-USR-01-MASTER-01-1794329933455-ek0o\",\"msg-chan-studio-announcements-1794461281949-kogh\",\"msg-chan-studio-announcements-1794415345978-qbns\",\"msg-chan-studio-announcements-1794459043016-wdo1\",\"msg-chan-studio-announcements-1794461115304-988t\",\"msg-chan-studio-announcements-1794461436366-jl50\",\"msg-chan-studio-announcements-1794461550687-efm5\",\"msg-chan-studio-announcements-1794461574667-w3j7\",\"msg-chan-project-proj-1-1796012097870-sy3q\",\"msg-chan-dm-GKKBBMC-MASTER-01-1796009432627-lbyw\",\"msg-chan-dm-GKKBBMC-MASTER-01-1796009524406-0hq9\",\"msg-dm-verify-1796009760140\",\"msg-chan-studio-announcements-1796369027022-x2eh\",\"msg-chan-project-proj-1-1796363720638-e4zl\",\"msg-chan-project-proj-1-1796369567314-ysz6\",\"msg-chan-project-proj-1-1796440473542-dd2o\",\"msg-chan-project-proj-1-1796440910810-ezsy\",\"msg-chan-project-proj-3-1796440939217-nq1a\",\"msg-chan-dm-MASTER-01-X742672-1796363428828-sdhj\",\"msg-chan-dm-MASTER-01-X742672-1796368868151-tzg0\",\"msg-chan-dm-MASTER-01-X742672-1796368879622-r4a0\",\"msg-chan-dm-MASTER-01-X742672-1796368916343-kkqt\",\"msg-chan-dm-MASTER-01-X742672-1796395643073-7gmj\",\"msg-chan-dm-MASTER-01-X742672-1796395662697-jqyp\",\"msg-chan-dm-MASTER-01-X742672-1796395691719-vzgp\",\"msg-chan-dm-MASTER-01-X742672-1796395731019-ll2z\",\"msg-chan-dm-MASTER-01-X742672-1796396186523-ared\",\"msg-chan-dm-MASTER-01-X742672-1796439933392-5s4w\",\"msg-chan-dm-MASTER-01-X742672-1796440058976-8o64\",\"msg-chan-dm-MASTER-01-X742672-1796440076093-qamo\",\"msg-chan-dm-MASTER-01-X742672-1796440083794-ez76\",\"msg-chan-dm-MASTER-01-X742672-1796440165022-t5lu\",\"msg-chan-dm-MASTER-01-X742672-1796440955289-hyku\",\"msg-chan-dm-MASTER-01-X742672-1796459545588-lzbq\",\"msg-chan-dm-MASTER-01-X742672-1796460072019-xlbn\",\"msg-chan-dm-GKKBBMC-X742672-1796363473422-e44o\",\"msg-chan-dm-GKKBBMC-X742672-1796368737348-y3vb\",\"msg-chan-dm-GKKBBMC-X742672-1796368978320-b4pj\",\"msg-chan-dm-GKKBBMC-X742672-1796368986035-nsxz\",\"msg-chan-dm-MASTER-01-X742672-1796530081847-dy77\",\"msg-chan-dm-MASTER-01-X742672-1796530204689-w4cd\",\"msg-chan-dm-MASTER-01-X742672-1796556741855-bgdk\",\"msg-chan-dm-MASTER-01-X742672-1796556784292-qpxh\",\"msg-chan-dm-MASTER-01-X742672-1796556839658-zim6\",\"msg-chan-dm-MASTER-01-X742672-1796556852739-arsg\",\"msg-chan-dm-MASTER-01-X742672-1796633780208-jqh3\",\"msg-chan-dm-MASTER-01-X742672-1796633868828-fagx\"],\"deletedChannelIds\":[\"chan-dm-1794306331057-mmk4\",\"chan-dm-1794302768688-36lu\",\"chan-dm-FS-USR-01-MASTER-01\",\"ch-studio-general\",\"dm-master-fs-101-verify\",\"ch-dm-e2e-crew\",\"chan-dm-FS-USR-99-MASTER-01\",\"chan-restored-verify\",\"chan-tombstone-test\",\"ch-custom-e2e-vfx\",\"ch-general\",\"general\",\"chan-project-proj-e2e-recovered-1\",\"chan-project-proj-1796525466137\"],\"channels\":[{\"id\":\"chan-studio-announcements\",\"name\":\"studio-announcements\",\"description\":\"Official studio-wide production notices, call sheet updates, and schedule alerts from the Master Producer.\",\"type\":\"announcement\",\"memberIds\":[\"ALL\"],\"color\":\"#DE350B\",\"isAnnouncementOnly\":true,\"allowGuestRead\":true,\"frozen\":false,\"createdBy\":\"Dhinakaran (MASTER-01)\",\"createdAt\":1761740800000,\"updatedAt\":1796643448592,\"pinnedByUsers\":[],\"mutedByUsers\":[]},{\"id\":\"chan-project-proj-1\",\"name\":\"crimson-horizon\",\"description\":\"Production chat for Crimson Horizon (Feature Film · Active). Link @Scene, @Shot, @Screenplay, or @Doc items directly.\",\"type\":\"project\",\"projectId\":\"proj-1\",\"projectName\":\"Crimson Horizon\",\"memberIds\":[\"ALL\"],\"color\":\"#0052CC\",\"isAnnouncementOnly\":false,\"allowGuestRead\":false,\"frozen\":false,\"createdBy\":\"Dhinakaran (MASTER-01)\",\"createdAt\":1761827200000,\"updatedAt\":1796639082808,\"pinnedByUsers\":[],\"mutedByUsers\":[]},{\"id\":\"chan-project-proj-2\",\"name\":\"midnight-protocol\",\"description\":\"Production chat for Midnight Protocol (Short Film · Pre-Prod). Link @Scene, @Shot, @Screenplay, or @Doc items directly.\",\"type\":\"project\",\"projectId\":\"proj-2\",\"projectName\":\"Midnight Protocol\",\"memberIds\":[\"ALL\"],\"color\":\"#2684FF\",\"isAnnouncementOnly\":false,\"allowGuestRead\":false,\"frozen\":false,\"createdBy\":\"Dhinakaran (MASTER-01)\",\"createdAt\":1761827201000,\"updatedAt\":1796639082808,\"pinnedByUsers\":[],\"mutedByUsers\":[]},{\"id\":\"chan-project-proj-3\",\"name\":\"the-green-hour\",\"description\":\"Production chat for The Green Hour (Documentary · Post-Prod). Link @Scene, @Shot, @Screenplay, or @Doc items directly.\",\"type\":\"project\",\"projectId\":\"proj-3\",\"projectName\":\"The Green Hour\",\"memberIds\":[\"ALL\"],\"color\":\"#172B4D\",\"isAnnouncementOnly\":false,\"allowGuestRead\":false,\"frozen\":false,\"createdBy\":\"Dhinakaran (MASTER-01)\",\"createdAt\":1761827202000,\"updatedAt\":1796639082808,\"pinnedByUsers\":[],\"mutedByUsers\":[]},{\"id\":\"chan-project-proj-4\",\"name\":\"solaris-archive\",\"description\":\"Production chat for Solaris Archive (Web Series · Wrapped). Link @Scene, @Shot, @Screenplay, or @Doc items directly.\",\"type\":\"project\",\"projectId\":\"proj-4\",\"projectName\":\"Solaris Archive\",\"memberIds\":[\"ALL\"],\"color\":\"#006644\",\"isAnnouncementOnly\":false,\"allowGuestRead\":false,\"frozen\":false,\"createdBy\":\"Dhinakaran (MASTER-01)\",\"createdAt\":1761827203000,\"updatedAt\":1796639082808,\"pinnedByUsers\":[],\"mutedByUsers\":[]},{\"id\":\"chan-group-grp-direction\",\"name\":\"direction-writing-unit\",\"description\":\"Directors, screenwriters, and dialogue writers with screenplay editing and breakdown access.\",\"type\":\"department\",\"groupId\":\"grp-direction\",\"memberIds\":[\"ALL\"],\"color\":\"#6554C0\",\"isAnnouncementOnly\":false,\"allowGuestRead\":false,\"frozen\":false,\"createdBy\":\"Dhinakaran (MASTER-01)\",\"createdAt\":1761913600000,\"updatedAt\":1796643448592,\"pinnedByUsers\":[],\"mutedByUsers\":[]},{\"id\":\"chan-group-grp-production\",\"name\":\"production-scheduling-team\",\"description\":\"Line producers, assistant directors, and unit managers handling tasks, call sheets, and stripboards.\",\"type\":\"department\",\"groupId\":\"grp-production\",\"memberIds\":[\"ALL\"],\"color\":\"#6554C0\",\"isAnnouncementOnly\":false,\"allowGuestRead\":false,\"frozen\":false,\"createdBy\":\"Dhinakaran (MASTER-01)\",\"createdAt\":1761913601000,\"updatedAt\":1796643448592,\"pinnedByUsers\":[],\"mutedByUsers\":[]},{\"id\":\"chan-group-grp-camera\",\"name\":\"cinematography-visuals-unit\",\"description\":\"DOP, camera crew, and storyboard artists linked to Crimson Horizon unit.\",\"type\":\"department\",\"groupId\":\"grp-camera\",\"memberIds\":[\"ALL\"],\"color\":\"#6554C0\",\"isAnnouncementOnly\":false,\"allowGuestRead\":false,\"frozen\":false,\"createdBy\":\"Dhinakaran (MASTER-01)\",\"createdAt\":1761913602000,\"updatedAt\":1796643448592,\"pinnedByUsers\":[],\"mutedByUsers\":[]},{\"id\":\"chan-group-grp-exec\",\"name\":\"executive-producers\",\"description\":\"Senior production executives with full operational access across all studio projects.\",\"type\":\"department\",\"groupId\":\"grp-exec\",\"memberIds\":[\"ALL\"],\"color\":\"#6554C0\",\"isAnnouncementOnly\":false,\"allowGuestRead\":false,\"frozen\":false,\"createdBy\":\"Dhinakaran (MASTER-01)\",\"createdAt\":1761913603000,\"updatedAt\":1796643448592,\"pinnedByUsers\":[],\"mutedByUsers\":[]},{\"id\":\"chan-custom-1794306935879-h2ck\",\"name\":\"team\",\"description\":\"Team group chat for Team\",\"type\":\"custom\",\"memberIds\":[\"ALL\"],\"color\":\"#00B8D9\",\"isAnnouncementOnly\":false,\"allowGuestRead\":false,\"frozen\":false,\"createdBy\":\"Dhinakaran (MASTER-01)\",\"createdAt\":1794306935879,\"updatedAt\":1794306955096,\"pinnedByUsers\":[],\"mutedByUsers\":[]},{\"id\":\"chan-dm-GKKBBMC-MASTER-01\",\"name\":\"Dhinakaran (MASTER-01) ↔ FE (GKKBBMC)\",\"description\":\"Direct Message between Dhinakaran and FE\",\"type\":\"dm\",\"memberIds\":[\"MASTER-01\",\"GKKBBMC\"],\"dmParticipantIds\":[\"MASTER-01\",\"GKKBBMC\"],\"dmParticipantNames\":[\"Dhinakaran (MASTER-01)\",\"FE (GKKBBMC)\"],\"color\":\"#00875A\",\"isAnnouncementOnly\":false,\"allowGuestRead\":false,\"frozen\":false,\"createdBy\":\"Dhinakaran (MASTER-01)\",\"createdAt\":1794582802627,\"updatedAt\":1796652622807,\"mutedByUsers\":[],\"pinnedByUsers\":[]},{\"id\":\"chan-dm-MASTER-01-X742672\",\"name\":\"Dhinakaran (MASTER-01) ↔ Dhina (X742672)\",\"description\":\"Direct Message between Dhinakaran and Dhina\",\"type\":\"dm\",\"memberIds\":[\"MASTER-01\",\"X742672\"],\"dmParticipantIds\":[\"MASTER-01\",\"X742672\"],\"dmParticipantNames\":[\"Dhinakaran (MASTER-01)\",\"Dhina (X742672)\"],\"color\":\"#00875A\",\"isAnnouncementOnly\":false,\"allowGuestRead\":false,\"frozen\":false,\"createdBy\":\"Dhinakaran (MASTER-01)\",\"createdAt\":1796729795062,\"updatedAt\":1796729839277,\"pinnedByUsers\":[],\"mutedByUsers\":[]}],\"messagesByChannel\":{\"chan-studio-announcements\":[],\"chan-group-grp-direction\":[],\"chan-group-grp-production\":[],\"chan-group-grp-camera\":[],\"chan-group-grp-exec\":[],\"chan-project-proj-1\":[{\"id\":\"msg-chan-project-proj-1-1796094307299-31ya\",\"channelId\":\"chan-project-proj-1\",\"senderId\":\"MASTER-01\",\"senderName\":\"Dhinakaran (MASTER-01)\",\"senderRole\":\"Master Admin\",\"subject\":\"Media Library: Executives_accompanying_containe…_723f0059_2K\",\"priority\":\"announcement\",\"text\":\"Category: Location Scouts (Draft)\",\"createdAt\":1796094307299,\"updatedAt\":1796094307299,\"mentions\":[],\"referenceTags\":[],\"pinned\":false,\"reactions\":{},\"seenBy\":[\"Dhinakaran (MASTER-01)\"],\"seenByTimestamps\":{\"Dhinakaran (MASTER-01)\":\"2026-12-01T03:05:07.299Z\"},\"remindersByUser\":{}},{\"id\":\"msg-chan-project-proj-1-1796094312212-n4xe\",\"channelId\":\"chan-project-proj-1\",\"senderId\":\"MASTER-01\",\"senderName\":\"Dhinakaran (MASTER-01)\",\"senderRole\":\"Master Admin\",\"subject\":\"Media Library: Executives_accompanying_containe…_723f0059_2K\",\"priority\":\"announcement\",\"text\":\"Category: Location Scouts (Draft)\",\"createdAt\":1796094312212,\"updatedAt\":1796094312212,\"mentions\":[],\"referenceTags\":[],\"pinned\":false,\"reactions\":{},\"seenBy\":[\"Dhinakaran (MASTER-01)\"],\"seenByTimestamps\":{\"Dhinakaran (MASTER-01)\":\"2026-12-01T03:05:12.212Z\"},\"remindersByUser\":{}},{\"id\":\"msg-chan-project-proj-1-1796099118566-0zik\",\"channelId\":\"chan-project-proj-1\",\"senderId\":\"MASTER-01\",\"senderName\":\"Dhinakaran (MASTER-01)\",\"senderRole\":\"Master Admin\",\"subject\":\"Media Library: Stormy Cargo Ship Server Fire.png\",\"priority\":\"announcement\",\"text\":\"Folder: General Files (Draft)\",\"createdAt\":1796099118566,\"updatedAt\":1796099118566,\"mentions\":[],\"referenceTags\":[],\"pinned\":false,\"reactions\":{},\"seenBy\":[\"Dhinakaran (MASTER-01)\"],\"seenByTimestamps\":{\"Dhinakaran (MASTER-01)\":\"2026-12-01T04:25:18.566Z\"},\"remindersByUser\":{}},{\"id\":\"msg-chan-project-proj-1-1796231573518-qv5e\",\"channelId\":\"chan-project-proj-1\",\"senderId\":\"MASTER-01\",\"senderName\":\"Dhinakaran (MASTER-01)\",\"senderRole\":\"Master Admin\",\"subject\":\"hh\",\"priority\":\"announcement\",\"text\":\"📋 CALL SHEET — Crimson Horizon (hh)\\n📅 Date: 2026-12-02 · Unit: Main Unit · Status: Draft\\n⏰ General Crew Call: 06:30 AM · Shoot Call: 07:30 AM · Est. Wrap: 06:30 PM\\n📍 Location: TBD (https://maps.app.goo.gl/Z28AHGfVa5pAokRx5)\\n🎬 Scenes (0): TBD\\n👥 Calls: 0 Cast · 0 Crew\",\"createdAt\":1796231573518,\"updatedAt\":1796231573518,\"mentions\":[],\"referenceTags\":[],\"pinned\":false,\"reactions\":{},\"seenBy\":[\"Dhinakaran (MASTER-01)\"],\"seenByTimestamps\":{\"Dhinakaran (MASTER-01)\":\"2026-12-02T17:12:53.518Z\"},\"remindersByUser\":{}},{\"id\":\"msg-chan-project-proj-1-1796459285112-u2cn\",\"channelId\":\"chan-project-proj-1\",\"senderId\":\"MASTER-01\",\"senderName\":\"Dhinakaran (MASTER-01)\",\"senderRole\":\"Master Admin\",\"subject\":\"Call Sheet #01 — Wednesday, Oct 21\",\"priority\":\"announcement\",\"text\":\"Please confirm call time before 6 AM.\\n\\n📋 CALL SHEET — Crimson Horizon (Call Sheet #01 — Wednesday, Oct 21)\\n📅 Date: 2026-12-05 · Unit: Main Unit · Status: Ready\\n⏰ General Crew Call: 06:30 AM · Shoot Call: 07:30 AM · Est. Wrap: 06:30 PM\\n📍 Location: Stage A (Stage A)\\n🎬 Scenes (0): TBD\\n👥 Calls: 0 Cast · 0 Crew\\n🌤️ Weather: Clear · 28°C\\n🏥 Nearest Hospital: Nearest Emergency Hospital (update before distribution)\",\"createdAt\":1796459285112,\"updatedAt\":1796459285112,\"mentions\":[],\"referenceTags\":[],\"pinned\":false,\"reactions\":{},\"seenBy\":[\"Dhinakaran (MASTER-01)\"],\"seenByTimestamps\":{\"Dhinakaran (MASTER-01)\":\"2026-12-05T08:28:05.112Z\"},\"remindersByUser\":{}}],\"chan-project-proj-2\":[],\"chan-project-proj-3\":[],\"chan-project-proj-4\":[],\"chan-custom-1794306935879-h2ck\":[],\"chan-dm-GKKBBMC-MASTER-01\":[{\"id\":\"msg-chan-dm-GKKBBMC-MASTER-01-1796555953916-guzj\",\"channelId\":\"chan-dm-GKKBBMC-MASTER-01\",\"senderId\":\"MASTER-01\",\"senderName\":\"Dhinakaran (MASTER-01)\",\"senderRole\":\"Master Admin\",\"priority\":\"standard\",\"text\":\"\",\"createdAt\":1796555953916,\"updatedAt\":1796555953916,\"mentions\":[],\"referenceTags\":[{\"id\":\"ref-media-proj-1-media-1796187136176-0-52a1\",\"kind\":\"media\",\"projectId\":\"proj-1\",\"projectName\":\"Crimson Horizon\",\"label\":\"Media: Screenshot_2026-11-23-21-35-41-52_1c337646f29875672b5a61192b9010f9.jpg\",\"targetId\":\"media-1796187136176-0-52a1\",\"subtitle\":\"General Files · 2.0 MB · image/jpeg · Draft\",\"mediaUrl\":\"https://drive.google.com/file/d/1dlfZvNv48ojbCbgTTAxq6ygq6B7Q4mOu/view?usp=drivesdk\"}],\"attachmentUrl\":\"https://drive.google.com/file/d/1dlfZvNv48ojbCbgTTAxq6ygq6B7Q4mOu/view?usp=drivesdk\",\"attachmentLabel\":\"Screenshot_2026-11-23-21-35-41-52_1c337646f29875672b5a61192b9010f9.jpg\",\"pinned\":false,\"reactions\":{},\"seenBy\":[\"Dhinakaran (MASTER-01)\"],\"seenByTimestamps\":{\"Dhinakaran (MASTER-01)\":\"2026-12-06T11:19:13.916Z\"},\"remindersByUser\":{}},{\"id\":\"msg-chan-dm-GKKBBMC-MASTER-01-1796565375162-iu9d\",\"channelId\":\"chan-dm-GKKBBMC-MASTER-01\",\"senderId\":\"MASTER-01\",\"senderName\":\"Dhinakaran (MASTER-01)\",\"senderRole\":\"Master Admin\",\"priority\":\"standard\",\"text\":\"**hello **\",\"createdAt\":1796565375162,\"updatedAt\":1796565375162,\"mentions\":[],\"referenceTags\":[],\"pinned\":false,\"reactions\":{},\"seenBy\":[\"Dhinakaran (MASTER-01)\"],\"seenByTimestamps\":{\"Dhinakaran (MASTER-01)\":\"2026-12-06T13:56:15.162Z\"},\"remindersByUser\":{}},{\"id\":\"msg-chan-dm-GKKBBMC-MASTER-01-1796565383041-o4yo\",\"channelId\":\"chan-dm-GKKBBMC-MASTER-01\",\"senderId\":\"MASTER-01\",\"senderName\":\"Dhinakaran (MASTER-01)\",\"senderRole\":\"Master Admin\",\"priority\":\"standard\",\"text\":\"_hello_\",\"createdAt\":1796565383041,\"updatedAt\":1796565383041,\"mentions\":[],\"referenceTags\":[],\"pinned\":false,\"reactions\":{},\"seenBy\":[\"Dhinakaran (MASTER-01)\"],\"seenByTimestamps\":{\"Dhinakaran (MASTER-01)\":\"2026-12-06T13:56:23.041Z\"},\"remindersByUser\":{}},{\"id\":\"msg-chan-dm-GKKBBMC-MASTER-01-1796565388481-zqdx\",\"channelId\":\"chan-dm-GKKBBMC-MASTER-01\",\"senderId\":\"MASTER-01\",\"senderName\":\"Dhinakaran (MASTER-01)\",\"senderRole\":\"Master Admin\",\"priority\":\"standard\",\"text\":\"~~hello~~\",\"createdAt\":1796565388481,\"updatedAt\":1796565388481,\"mentions\":[],\"referenceTags\":[],\"pinned\":false,\"reactions\":{},\"seenBy\":[\"Dhinakaran (MASTER-01)\"],\"seenByTimestamps\":{\"Dhinakaran (MASTER-01)\":\"2026-12-06T13:56:28.481Z\"},\"remindersByUser\":{}},{\"id\":\"msg-chan-dm-GKKBBMC-MASTER-01-1796565393617-kbn2\",\"channelId\":\"chan-dm-GKKBBMC-MASTER-01\",\"senderId\":\"MASTER-01\",\"senderName\":\"Dhinakaran (MASTER-01)\",\"senderRole\":\"Master Admin\",\"priority\":\"standard\",\"text\":\"> hello\",\"createdAt\":1796565393617,\"updatedAt\":1796565393617,\"mentions\":[],\"referenceTags\":[],\"pinned\":false,\"reactions\":{},\"seenBy\":[\"Dhinakaran (MASTER-01)\"],\"seenByTimestamps\":{\"Dhinakaran (MASTER-01)\":\"2026-12-06T13:56:33.617Z\"},\"remindersByUser\":{}},{\"id\":\"msg-chan-dm-GKKBBMC-MASTER-01-1796565398489-vozf\",\"channelId\":\"chan-dm-GKKBBMC-MASTER-01\",\"senderId\":\"MASTER-01\",\"senderName\":\"Dhinakaran (MASTER-01)\",\"senderRole\":\"Master Admin\",\"priority\":\"standard\",\"text\":\"`hello`\",\"createdAt\":1796565398489,\"updatedAt\":1796565404473,\"mentions\":[],\"referenceTags\":[],\"pinned\":false,\"reactions\":{},\"seenBy\":[\"Dhinakaran (MASTER-01)\"],\"seenByTimestamps\":{\"Dhinakaran (MASTER-01)\":\"2026-12-06T13:56:38.489Z\"},\"remindersByUser\":{\"Dhinakaran (MASTER-01)\":\"2026-12-06T13:56:44.473Z\"}}],\"chan-dm-MASTER-01-X742672\":[]},\"teamGroups\":[{\"id\":\"grp-direction\",\"name\":\"Direction & Writing Unit\",\"description\":\"Directors, screenwriters, and dialogue writers with screenplay editing and breakdown access.\",\"defaultAccessKey\":\"FS-TEAM-2026\",\"projectIds\":[\"proj-1\",\"proj-2\",\"proj-3\",\"proj-4\"],\"defaultPermission\":\"edit\",\"permissionPresetId\":\"perm-level-3\",\"updatedAtIso\":\"2026-10-20T09:00:00.000Z\"},{\"id\":\"grp-production\",\"name\":\"Production & Scheduling Team\",\"description\":\"Line producers, assistant directors, and unit managers handling tasks, call sheets, and stripboards.\",\"defaultAccessKey\":\"FS-TEAM-2026\",\"projectIds\":[\"proj-1\",\"proj-2\",\"proj-3\",\"proj-4\"],\"defaultPermission\":\"edit\",\"permissionPresetId\":\"perm-1st-ad\",\"updatedAtIso\":\"2026-10-20T09:00:00.000Z\"},{\"id\":\"grp-camera\",\"name\":\"Cinematography & Visuals Unit\",\"description\":\"DOP, camera crew, and storyboard artists linked to Crimson Horizon unit.\",\"defaultAccessKey\":\"FS-CRIMSON-26\",\"projectIds\":[\"proj-1\"],\"defaultPermission\":\"edit\",\"permissionPresetId\":\"perm-dop-visual\",\"updatedAtIso\":\"2026-10-21T09:00:00.000Z\"},{\"id\":\"grp-exec\",\"name\":\"Executive Producers\",\"description\":\"Senior production executives with full operational access across all studio projects.\",\"defaultAccessKey\":\"FS-TEAM-2026\",\"projectIds\":[\"proj-1\",\"proj-2\",\"proj-3\",\"proj-4\"],\"defaultPermission\":\"full\",\"permissionPresetId\":\"perm-level-4\",\"updatedAtIso\":\"2026-10-21T09:00:00.000Z\"}],\"chatSettings\":{\"includeDepartmentChannels\":true,\"includeProjectChannels\":true,\"includeGroupChatsAndDms\":true,\"defaultAnnouncementOnly\":false,\"allowGuestReadByDefault\":false,\"rollingCloudLimitPerChannel\":100,\"autoBackupEvery24h\":true},\"deletedChannelTimestamps\":{\"dm-master-fs-101-verify\":1796727841220,\"ch-dm-e2e-crew\":1796727841220,\"chan-dm-FS-USR-99-MASTER-01\":1796727841220,\"chan-restored-verify\":1796727841220,\"chan-tombstone-test\":1796727841220,\"ch-custom-e2e-vfx\":1796727841220,\"ch-general\":1796727841220,\"general\":1796727841220,\"chan-project-proj-e2e-recovered-1\":1796727841220,\"chan-project-proj-1796525466137\":1796727841220,\"chan-dm-MASTER-01-X742672\":1796729789393},\"recreatedChannelTimestamps\":{\"chan-dm-MASTER-01-X742672\":1796729839277}}",
+      "status": "inprogress",
+      "updatedAt": "2026-12-08",
+      "lastEditedBy": "Dhinakaran (MASTER-01)"
+    }
+  ],
+  "bin": [],
+  "activityRecorders": [
+    {
+      "id": "ACT-TPL-1796401488151-0",
+      "userId": "FS-USR-01",
+      "userName": "Ganesh",
+      "userBadgeLabel": "User(Ganesh)",
+      "projectId": "proj-1",
+      "projectName": "Crimson Horizon",
+      "description": "Finalize Story Synopsis, Character Bible & Pitch Deck in Docs",
+      "solution": "",
+      "completedLinks": [],
+      "startTimeMs": 0,
+      "startTimeIso": "",
+      "endTimeMs": null,
+      "endTimeIso": null,
+      "totalDurationMs": null,
+      "accumulatedDurationMs": 0,
+      "lastResumedAtMs": null,
+      "reopenCount": 0,
+      "status": "todo",
+      "updatedAtMs": 1796401488151,
+      "taskKey": "FS-107",
+      "linkedTaskId": "task-tpl-1796401488151-0",
+      "module": "Write",
+      "priority": "High",
+      "dueDate": "2026-12-07",
+      "subtasks": [
+        {
+          "id": "sub-1796401488151-0",
+          "text": "Lock 1-page Synopsis & Logline",
+          "done": false
+        },
+        {
+          "id": "sub-1796401488151-1",
+          "text": "Complete Principal Character Profiles",
+          "done": false
+        },
+        {
+          "id": "sub-1796401488151-2",
+          "text": "Export Production Doc for review",
+          "done": false
+        }
+      ],
+      "linkedAsset": null,
+      "comments": []
+    },
+    {
+      "id": "ACT-TPL-1796401488161-1",
+      "userId": "FS-USR-01",
+      "userName": "Ganesh",
+      "userBadgeLabel": "User(Ganesh)",
+      "projectId": "proj-1",
+      "projectName": "Crimson Horizon",
+      "description": "Complete Scene-by-Scene Script Breakdown (Props, Cast, Locations)",
+      "solution": "",
+      "completedLinks": [],
+      "startTimeMs": 0,
+      "startTimeIso": "",
+      "endTimeMs": null,
+      "endTimeIso": null,
+      "totalDurationMs": null,
+      "accumulatedDurationMs": 0,
+      "lastResumedAtMs": null,
+      "reopenCount": 0,
+      "status": "todo",
+      "updatedAtMs": 1796401488161,
+      "taskKey": "FS-108",
+      "linkedTaskId": "task-tpl-1796401488161-1",
+      "module": "Breakdown",
+      "priority": "High",
+      "dueDate": "2026-12-07",
+      "subtasks": [
+        {
+          "id": "sub-1796401488161-0",
+          "text": "Tag all speaking characters per scene",
+          "done": false
+        },
+        {
+          "id": "sub-1796401488161-1",
+          "text": "List hero props & wardrobe requirements",
+          "done": false
+        },
+        {
+          "id": "sub-1796401488161-2",
+          "text": "Confirm INT/EXT day vs. night counts",
+          "done": false
+        }
+      ],
+      "linkedAsset": null,
+      "comments": []
+    }
+  ],
+  "teamChatsArchive": {
+    "schemaVersion": "1.0",
+    "exportedAt": "2026-12-08T11:36:35.062Z",
+    "rollingCloudLimitPerChannel": 100,
+    "lastGoogleDriveBackupAt": "2026-12-07T11:06:17.079Z",
+    "autoBackupEvery24h": true,
+    "restoredAt": 1796645585637,
+    "presenceByUser": {
+      "X742672": "available",
+      "MASTER-01": "available"
+    },
+    "deletedMessageIds": [
+      "msg-seed-ann-1",
+      "msg-chan-studio-announcements-1794308175770-wwor",
+      "msg-chan-studio-announcements-1794308188489-ihhm",
+      "msg-chan-studio-announcements-1794309457555-qh0j",
+      "msg-chan-studio-announcements-1794309503269-qgql",
+      "msg-chan-studio-announcements-1794309528526-7oo6",
+      "msg-chan-studio-announcements-1794309569219-j1rg",
+      "msg-chan-studio-announcements-1794309992347-gfj6",
+      "msg-chan-studio-announcements-1794395537074-50l9",
+      "msg-chan-studio-announcements-1794395567640-u6f0",
+      "msg-chan-studio-announcements-1794395579109-700k",
+      "msg-chan-studio-announcements-1794396752056-7b80",
+      "msg-chan-studio-announcements-1794398533905-aa1p",
+      "msg-seed-proj-proj-1-1",
+      "msg-chan-project-proj-1-1794300860561-kngs",
+      "msg-chan-project-proj-1-1794329760185-6o1b",
+      "msg-chan-project-proj-1-1794329845482-pw4a",
+      "msg-chan-project-proj-1-1794329853474-80gb",
+      "msg-chan-group-grp-direction-1794329761565-axiq",
+      "msg-chan-group-grp-direction-1794329846983-jb2z",
+      "msg-chan-dm-1794302768688-36lu-1794302771912-yugf",
+      "msg-chan-dm-1794302768688-36lu-1794308007404-azao",
+      "msg-chan-dm-1794302768688-36lu-1794308018974-ru36",
+      "msg-chan-dm-1794302768688-36lu-1794308032686-pj7r",
+      "msg-chan-dm-1794302768688-36lu-1794308336737-7odj",
+      "msg-chan-dm-1794302768688-36lu-1794308426255-t143",
+      "msg-chan-dm-1794302768688-36lu-1794310172172-dkzp",
+      "msg-chan-dm-1794302768688-36lu-1794310182572-3o57",
+      "msg-chan-dm-1794302768688-36lu-1794310436675-l4tw",
+      "msg-chan-dm-1794302768688-36lu-1794312089176-plhn",
+      "msg-chan-dm-1794302768688-36lu-1794313754627-ocbp",
+      "msg-chan-dm-1794302768688-36lu-1794392967067-2mmh",
+      "msg-chan-dm-1794306331057-mmk4-1794306347708-o9fr",
+      "msg-chan-dm-1794306331057-mmk4-1794306356985-54n3",
+      "msg-chan-dm-1794306331057-mmk4-1794306905633-vi6n",
+      "msg-chan-dm-1794306331057-mmk4-1794397441618-umdl",
+      "msg-chan-custom-1794306935879-h2ck-1794306955096-ozw0",
+      "msg-chan-custom-1794306935879-h2ck-1794399261304-x6pi",
+      "msg-chan-dm-FS-USR-01-MASTER-01-1794329758832-z8iq",
+      "msg-chan-dm-FS-USR-01-MASTER-01-1794329844048-6un5",
+      "msg-chan-dm-FS-USR-01-MASTER-01-1794329851834-es8y",
+      "msg-chan-dm-FS-USR-01-MASTER-01-1794329928624-72jy",
+      "msg-chan-dm-FS-USR-01-MASTER-01-1794329933455-ek0o",
+      "msg-chan-studio-announcements-1794461281949-kogh",
+      "msg-chan-studio-announcements-1794415345978-qbns",
+      "msg-chan-studio-announcements-1794459043016-wdo1",
+      "msg-chan-studio-announcements-1794461115304-988t",
+      "msg-chan-studio-announcements-1794461436366-jl50",
+      "msg-chan-studio-announcements-1794461550687-efm5",
+      "msg-chan-studio-announcements-1794461574667-w3j7",
+      "msg-chan-project-proj-1-1796012097870-sy3q",
+      "msg-chan-dm-GKKBBMC-MASTER-01-1796009432627-lbyw",
+      "msg-chan-dm-GKKBBMC-MASTER-01-1796009524406-0hq9",
+      "msg-dm-verify-1796009760140",
+      "msg-chan-studio-announcements-1796369027022-x2eh",
+      "msg-chan-project-proj-1-1796363720638-e4zl",
+      "msg-chan-project-proj-1-1796369567314-ysz6",
+      "msg-chan-project-proj-1-1796440473542-dd2o",
+      "msg-chan-project-proj-1-1796440910810-ezsy",
+      "msg-chan-project-proj-3-1796440939217-nq1a",
+      "msg-chan-dm-MASTER-01-X742672-1796363428828-sdhj",
+      "msg-chan-dm-MASTER-01-X742672-1796368868151-tzg0",
+      "msg-chan-dm-MASTER-01-X742672-1796368879622-r4a0",
+      "msg-chan-dm-MASTER-01-X742672-1796368916343-kkqt",
+      "msg-chan-dm-MASTER-01-X742672-1796395643073-7gmj",
+      "msg-chan-dm-MASTER-01-X742672-1796395662697-jqyp",
+      "msg-chan-dm-MASTER-01-X742672-1796395691719-vzgp",
+      "msg-chan-dm-MASTER-01-X742672-1796395731019-ll2z",
+      "msg-chan-dm-MASTER-01-X742672-1796396186523-ared",
+      "msg-chan-dm-MASTER-01-X742672-1796439933392-5s4w",
+      "msg-chan-dm-MASTER-01-X742672-1796440058976-8o64",
+      "msg-chan-dm-MASTER-01-X742672-1796440076093-qamo",
+      "msg-chan-dm-MASTER-01-X742672-1796440083794-ez76",
+      "msg-chan-dm-MASTER-01-X742672-1796440165022-t5lu",
+      "msg-chan-dm-MASTER-01-X742672-1796440955289-hyku",
+      "msg-chan-dm-MASTER-01-X742672-1796459545588-lzbq",
+      "msg-chan-dm-MASTER-01-X742672-1796460072019-xlbn",
+      "msg-chan-dm-GKKBBMC-X742672-1796363473422-e44o",
+      "msg-chan-dm-GKKBBMC-X742672-1796368737348-y3vb",
+      "msg-chan-dm-GKKBBMC-X742672-1796368978320-b4pj",
+      "msg-chan-dm-GKKBBMC-X742672-1796368986035-nsxz",
+      "msg-chan-dm-MASTER-01-X742672-1796530081847-dy77",
+      "msg-chan-dm-MASTER-01-X742672-1796530204689-w4cd",
+      "msg-chan-dm-MASTER-01-X742672-1796556741855-bgdk",
+      "msg-chan-dm-MASTER-01-X742672-1796556784292-qpxh",
+      "msg-chan-dm-MASTER-01-X742672-1796556839658-zim6",
+      "msg-chan-dm-MASTER-01-X742672-1796556852739-arsg",
+      "msg-chan-dm-MASTER-01-X742672-1796633780208-jqh3",
+      "msg-chan-dm-MASTER-01-X742672-1796633868828-fagx"
+    ],
+    "deletedChannelIds": [
+      "chan-dm-1794306331057-mmk4",
+      "chan-dm-1794302768688-36lu",
+      "chan-dm-FS-USR-01-MASTER-01",
+      "ch-studio-general",
+      "dm-master-fs-101-verify",
+      "ch-dm-e2e-crew",
+      "chan-dm-FS-USR-99-MASTER-01",
+      "chan-restored-verify",
+      "chan-tombstone-test",
+      "ch-custom-e2e-vfx",
+      "ch-general",
+      "general",
+      "chan-project-proj-e2e-recovered-1",
+      "chan-project-proj-1796525466137"
+    ],
+    "channels": [
+      {
+        "id": "chan-studio-announcements",
+        "name": "studio-announcements",
+        "description": "Official studio-wide production notices, call sheet updates, and schedule alerts from the Master Producer.",
+        "type": "announcement",
+        "memberIds": [
+          "ALL"
+        ],
+        "color": "#DE350B",
+        "isAnnouncementOnly": true,
+        "allowGuestRead": true,
+        "frozen": false,
+        "createdBy": "Dhinakaran (MASTER-01)",
+        "createdAt": 1761740800000,
+        "updatedAt": 1796643448592,
+        "pinnedByUsers": [],
+        "mutedByUsers": []
+      },
+      {
+        "id": "chan-group-grp-direction",
+        "name": "direction-writing-unit",
+        "description": "Directors, screenwriters, and dialogue writers with screenplay editing and breakdown access.",
+        "type": "department",
+        "groupId": "grp-direction",
+        "memberIds": [
+          "ALL"
+        ],
+        "color": "#6554C0",
+        "isAnnouncementOnly": false,
+        "allowGuestRead": false,
+        "frozen": false,
+        "createdBy": "Dhinakaran (MASTER-01)",
+        "createdAt": 1761913600000,
+        "updatedAt": 1796643448592,
+        "pinnedByUsers": [],
+        "mutedByUsers": []
+      },
+      {
+        "id": "chan-group-grp-production",
+        "name": "production-scheduling-team",
+        "description": "Line producers, assistant directors, and unit managers handling tasks, call sheets, and stripboards.",
+        "type": "department",
+        "groupId": "grp-production",
+        "memberIds": [
+          "ALL"
+        ],
+        "color": "#6554C0",
+        "isAnnouncementOnly": false,
+        "allowGuestRead": false,
+        "frozen": false,
+        "createdBy": "Dhinakaran (MASTER-01)",
+        "createdAt": 1761913601000,
+        "updatedAt": 1796643448592,
+        "pinnedByUsers": [],
+        "mutedByUsers": []
+      },
+      {
+        "id": "chan-group-grp-camera",
+        "name": "cinematography-visuals-unit",
+        "description": "DOP, camera crew, and storyboard artists linked to Crimson Horizon unit.",
+        "type": "department",
+        "groupId": "grp-camera",
+        "memberIds": [
+          "ALL"
+        ],
+        "color": "#6554C0",
+        "isAnnouncementOnly": false,
+        "allowGuestRead": false,
+        "frozen": false,
+        "createdBy": "Dhinakaran (MASTER-01)",
+        "createdAt": 1761913602000,
+        "updatedAt": 1796643448592,
+        "pinnedByUsers": [],
+        "mutedByUsers": []
+      },
+      {
+        "id": "chan-group-grp-exec",
+        "name": "executive-producers",
+        "description": "Senior production executives with full operational access across all studio projects.",
+        "type": "department",
+        "groupId": "grp-exec",
+        "memberIds": [
+          "ALL"
+        ],
+        "color": "#6554C0",
+        "isAnnouncementOnly": false,
+        "allowGuestRead": false,
+        "frozen": false,
+        "createdBy": "Dhinakaran (MASTER-01)",
+        "createdAt": 1761913603000,
+        "updatedAt": 1796643448592,
+        "pinnedByUsers": [],
+        "mutedByUsers": []
+      },
+      {
+        "id": "chan-custom-1794306935879-h2ck",
+        "name": "team",
+        "description": "Team group chat for Team",
+        "type": "custom",
+        "memberIds": [
+          "ALL"
+        ],
+        "color": "#00B8D9",
+        "isAnnouncementOnly": false,
+        "allowGuestRead": false,
+        "frozen": false,
+        "createdBy": "Dhinakaran (MASTER-01)",
+        "createdAt": 1794306935879,
+        "updatedAt": 1794306955096,
+        "pinnedByUsers": [],
+        "mutedByUsers": []
+      },
+      {
+        "id": "chan-dm-GKKBBMC-MASTER-01",
+        "name": "Dhinakaran (MASTER-01) ↔ FE (GKKBBMC)",
+        "description": "Direct Message between Dhinakaran and FE",
+        "type": "dm",
+        "memberIds": [
+          "MASTER-01",
+          "GKKBBMC"
+        ],
+        "dmParticipantIds": [
+          "MASTER-01",
+          "GKKBBMC"
+        ],
+        "dmParticipantNames": [
+          "Dhinakaran (MASTER-01)",
+          "FE (GKKBBMC)"
+        ],
+        "color": "#00875A",
+        "isAnnouncementOnly": false,
+        "allowGuestRead": false,
+        "frozen": false,
+        "createdBy": "Dhinakaran (MASTER-01)",
+        "createdAt": 1794582802627,
+        "updatedAt": 1796652622807,
+        "mutedByUsers": [],
+        "pinnedByUsers": []
+      },
+      {
+        "id": "chan-dm-MASTER-01-X742672",
+        "name": "Dhinakaran (MASTER-01) ↔ Dhina (X742672)",
+        "description": "Direct Message between Dhinakaran and Dhina",
+        "type": "dm",
+        "memberIds": [
+          "MASTER-01",
+          "X742672"
+        ],
+        "dmParticipantIds": [
+          "MASTER-01",
+          "X742672"
+        ],
+        "dmParticipantNames": [
+          "Dhinakaran (MASTER-01)",
+          "Dhina (X742672)"
+        ],
+        "color": "#00875A",
+        "isAnnouncementOnly": false,
+        "allowGuestRead": false,
+        "frozen": false,
+        "createdBy": "Dhinakaran (MASTER-01)",
+        "createdAt": 1796729795062,
+        "updatedAt": 1796729839277,
+        "pinnedByUsers": [],
+        "mutedByUsers": []
+      }
+    ],
+    "messagesByChannel": {
+      "chan-studio-announcements": [],
+      "chan-group-grp-direction": [],
+      "chan-group-grp-production": [],
+      "chan-group-grp-camera": [],
+      "chan-group-grp-exec": [],
+      "chan-custom-1794306935879-h2ck": [],
+      "chan-dm-GKKBBMC-MASTER-01": [
+        {
+          "id": "msg-chan-dm-GKKBBMC-MASTER-01-1796555953916-guzj",
+          "channelId": "chan-dm-GKKBBMC-MASTER-01",
+          "senderId": "MASTER-01",
+          "senderName": "Dhinakaran (MASTER-01)",
+          "senderRole": "Master Admin",
+          "priority": "standard",
+          "text": "",
+          "images": [
+            "data:image/jpeg;base64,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"
+          ],
+          "createdAt": 1796555953916,
+          "updatedAt": 1796555953916,
+          "mentions": [],
+          "referenceTags": [
+            {
+              "id": "ref-media-proj-1-media-1796187136176-0-52a1",
+              "kind": "media",
+              "projectId": "proj-1",
+              "projectName": "Crimson Horizon",
+              "label": "Media: Screenshot_2026-11-23-21-35-41-52_1c337646f29875672b5a61192b9010f9.jpg",
+              "targetId": "media-1796187136176-0-52a1",
+              "subtitle": "General Files · 2.0 MB · image/jpeg · Draft",
+              "mediaUrl": "https://drive.google.com/file/d/1dlfZvNv48ojbCbgTTAxq6ygq6B7Q4mOu/view?usp=drivesdk"
+            }
+          ],
+          "attachmentUrl": "https://drive.google.com/file/d/1dlfZvNv48ojbCbgTTAxq6ygq6B7Q4mOu/view?usp=drivesdk",
+          "attachmentLabel": "Screenshot_2026-11-23-21-35-41-52_1c337646f29875672b5a61192b9010f9.jpg",
+          "pinned": false,
+          "reactions": {},
+          "seenBy": [
+            "Dhinakaran (MASTER-01)"
+          ],
+          "seenByTimestamps": {
+            "Dhinakaran (MASTER-01)": "2026-12-06T11:19:13.916Z"
+          },
+          "remindersByUser": {}
+        },
+        {
+          "id": "msg-chan-dm-GKKBBMC-MASTER-01-1796565375162-iu9d",
+          "channelId": "chan-dm-GKKBBMC-MASTER-01",
+          "senderId": "MASTER-01",
+          "senderName": "Dhinakaran (MASTER-01)",
+          "senderRole": "Master Admin",
+          "priority": "standard",
+          "text": "**hello **",
+          "createdAt": 1796565375162,
+          "updatedAt": 1796565375162,
+          "mentions": [],
+          "referenceTags": [],
+          "pinned": false,
+          "reactions": {},
+          "seenBy": [
+            "Dhinakaran (MASTER-01)"
+          ],
+          "seenByTimestamps": {
+            "Dhinakaran (MASTER-01)": "2026-12-06T13:56:15.162Z"
+          },
+          "remindersByUser": {}
+        },
+        {
+          "id": "msg-chan-dm-GKKBBMC-MASTER-01-1796565383041-o4yo",
+          "channelId": "chan-dm-GKKBBMC-MASTER-01",
+          "senderId": "MASTER-01",
+          "senderName": "Dhinakaran (MASTER-01)",
+          "senderRole": "Master Admin",
+          "priority": "standard",
+          "text": "_hello_",
+          "createdAt": 1796565383041,
+          "updatedAt": 1796565383041,
+          "mentions": [],
+          "referenceTags": [],
+          "pinned": false,
+          "reactions": {},
+          "seenBy": [
+            "Dhinakaran (MASTER-01)"
+          ],
+          "seenByTimestamps": {
+            "Dhinakaran (MASTER-01)": "2026-12-06T13:56:23.041Z"
+          },
+          "remindersByUser": {}
+        },
+        {
+          "id": "msg-chan-dm-GKKBBMC-MASTER-01-1796565388481-zqdx",
+          "channelId": "chan-dm-GKKBBMC-MASTER-01",
+          "senderId": "MASTER-01",
+          "senderName": "Dhinakaran (MASTER-01)",
+          "senderRole": "Master Admin",
+          "priority": "standard",
+          "text": "~~hello~~",
+          "createdAt": 1796565388481,
+          "updatedAt": 1796565388481,
+          "mentions": [],
+          "referenceTags": [],
+          "pinned": false,
+          "reactions": {},
+          "seenBy": [
+            "Dhinakaran (MASTER-01)"
+          ],
+          "seenByTimestamps": {
+            "Dhinakaran (MASTER-01)": "2026-12-06T13:56:28.481Z"
+          },
+          "remindersByUser": {}
+        },
+        {
+          "id": "msg-chan-dm-GKKBBMC-MASTER-01-1796565393617-kbn2",
+          "channelId": "chan-dm-GKKBBMC-MASTER-01",
+          "senderId": "MASTER-01",
+          "senderName": "Dhinakaran (MASTER-01)",
+          "senderRole": "Master Admin",
+          "priority": "standard",
+          "text": "> hello",
+          "createdAt": 1796565393617,
+          "updatedAt": 1796565393617,
+          "mentions": [],
+          "referenceTags": [],
+          "pinned": false,
+          "reactions": {},
+          "seenBy": [
+            "Dhinakaran (MASTER-01)"
+          ],
+          "seenByTimestamps": {
+            "Dhinakaran (MASTER-01)": "2026-12-06T13:56:33.617Z"
+          },
+          "remindersByUser": {}
+        },
+        {
+          "id": "msg-chan-dm-GKKBBMC-MASTER-01-1796565398489-vozf",
+          "channelId": "chan-dm-GKKBBMC-MASTER-01",
+          "senderId": "MASTER-01",
+          "senderName": "Dhinakaran (MASTER-01)",
+          "senderRole": "Master Admin",
+          "priority": "standard",
+          "text": "`hello`",
+          "createdAt": 1796565398489,
+          "updatedAt": 1796565404473,
+          "mentions": [],
+          "referenceTags": [],
+          "pinned": false,
+          "reactions": {},
+          "seenBy": [
+            "Dhinakaran (MASTER-01)"
+          ],
+          "seenByTimestamps": {
+            "Dhinakaran (MASTER-01)": "2026-12-06T13:56:38.489Z"
+          },
+          "remindersByUser": {
+            "Dhinakaran (MASTER-01)": "2026-12-06T13:56:44.473Z"
+          }
+        }
+      ],
+      "chan-dm-MASTER-01-X742672": []
+    },
+    "teamGroups": [
+      {
+        "id": "grp-direction",
+        "name": "Direction & Writing Unit",
+        "description": "Directors, screenwriters, and dialogue writers with screenplay editing and breakdown access.",
+        "defaultAccessKey": "FS-TEAM-2026",
+        "projectIds": [
+          "proj-1",
+          "proj-2",
+          "proj-3",
+          "proj-4"
+        ],
+        "defaultPermission": "edit",
+        "permissionPresetId": "perm-level-3",
+        "updatedAtIso": "2026-10-20T09:00:00.000Z"
+      },
+      {
+        "id": "grp-production",
+        "name": "Production & Scheduling Team",
+        "description": "Line producers, assistant directors, and unit managers handling tasks, call sheets, and stripboards.",
+        "defaultAccessKey": "FS-TEAM-2026",
+        "projectIds": [
+          "proj-1",
+          "proj-2",
+          "proj-3",
+          "proj-4"
+        ],
+        "defaultPermission": "edit",
+        "permissionPresetId": "perm-1st-ad",
+        "updatedAtIso": "2026-10-20T09:00:00.000Z"
+      },
+      {
+        "id": "grp-camera",
+        "name": "Cinematography & Visuals Unit",
+        "description": "DOP, camera crew, and storyboard artists linked to Crimson Horizon unit.",
+        "defaultAccessKey": "FS-CRIMSON-26",
+        "projectIds": [
+          "proj-1"
+        ],
+        "defaultPermission": "edit",
+        "permissionPresetId": "perm-dop-visual",
+        "updatedAtIso": "2026-10-21T09:00:00.000Z"
+      },
+      {
+        "id": "grp-exec",
+        "name": "Executive Producers",
+        "description": "Senior production executives with full operational access across all studio projects.",
+        "defaultAccessKey": "FS-TEAM-2026",
+        "projectIds": [
+          "proj-1",
+          "proj-2",
+          "proj-3",
+          "proj-4"
+        ],
+        "defaultPermission": "full",
+        "permissionPresetId": "perm-level-4",
+        "updatedAtIso": "2026-10-21T09:00:00.000Z"
+      }
+    ],
+    "chatSettings": {
+      "includeDepartmentChannels": true,
+      "includeProjectChannels": true,
+      "includeGroupChatsAndDms": true,
+      "defaultAnnouncementOnly": false,
+      "allowGuestReadByDefault": false,
+      "rollingCloudLimitPerChannel": 100,
+      "autoBackupEvery24h": true
+    },
+    "deletedChannelTimestamps": {
+      "dm-master-fs-101-verify": 1796727841220,
+      "ch-dm-e2e-crew": 1796727841220,
+      "chan-dm-FS-USR-99-MASTER-01": 1796727841220,
+      "chan-restored-verify": 1796727841220,
+      "chan-tombstone-test": 1796727841220,
+      "ch-custom-e2e-vfx": 1796727841220,
+      "ch-general": 1796727841220,
+      "general": 1796727841220,
+      "chan-project-proj-e2e-recovered-1": 1796727841220,
+      "chan-project-proj-1796525466137": 1796727841220,
+      "chan-dm-MASTER-01-X742672": 1796729789393
+    },
+    "recreatedChannelTimestamps": {
+      "chan-dm-MASTER-01-X742672": 1796729839277
+    }
+  },
+  "cleanupTimestamps": {},
+  "deletedModuleRecordIds": [
+    "media-1796180577830-0-8bym",
+    "media-1796101045054-0-01xw",
+    "media-drv-1MRHMAaYmFOaJKGi1il-xrVSi5Csx3ZRw",
+    "media-drv-1lPf3Lxj3RncXKO_wAdK4Hc92Dwd-9VnD",
+    "media-drv-1DBWgUOZDWkA7gcEqzjkZDRZUHSWvtc3K",
+    "media-drv-1cLpG-AoC-AhPAFtsqx7Ny8-3tNQoaAtK",
+    "media-drv-1V4NXS03VlZy4NCViZDimKZU4lpWKG7mP",
+    "media-drv-19sDZ65CVA8neySOIHM3Pw7GhTEfbIbkB",
+    "media-drv-1rDcgvzbnI0L3Bpu5kvG-gFr7ph1aCYU_",
+    "media-drv-drv_remote_1",
+    "rec-16",
+    "media-1796094300904-a9a2",
+    "media-1796094399047-08s2",
+    "media-1796094608027-vvrz",
+    "media-1796103141281-0-x0w5",
+    "media-1796099108787-0-fde6",
+    "media-1796099076569-0-vj67",
+    "media-1796099056860-0-toa4",
+    "media-1796096787513-2-t5hm",
+    "media-1796096787321-1-6on8",
+    "media-1796096787222-0-sibu",
+    "media-1796096699737-2-dcc6",
+    "media-1796096699654-1-tvhq",
+    "media-1796096699606-0-b5t8",
+    "media-1796096467960-1-tejd",
+    "media-1796096468028-2-itrd",
+    "media-1796094330475-p7ba",
+    "media-1796096467936-0-980y",
+    "shoot-cs-1796226732768-l881",
+    "shoot-cs-1796226744658-fc5g"
+  ],
+  "pendingDriveTrashIds": [],
+  "deletedProjectIds": [
+    "proj-1",
+    "proj-2",
+    "proj-3",
+    "proj-4"
+  ]
+}

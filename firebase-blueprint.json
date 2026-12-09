@@ -1,0 +1,402 @@
+{
+  "entities": {
+    "Workspace": {
+      "title": "Workspace",
+      "description": "Shared Master Studio Workspace storing projects, screenplays, tasks, module records, and team member roster.",
+      "type": "object",
+      "properties": {
+        "workspaceId": {
+          "type": "string",
+          "description": "Unique workspace identifier",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the Master Admin",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "studioName": {
+          "type": "string",
+          "description": "Display name of the film studio workspace",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "defaultMargin": {
+          "type": "string",
+          "description": "Default A4 page margin setting",
+          "enum": ["normal", "narrow"],
+          "maxLength": 16
+        },
+        "draftEdgeShadow": {
+          "type": "boolean",
+          "description": "Whether screenplay paper displays draft color edge shadow"
+        },
+        "activeAccessKey": {
+          "type": "string",
+          "description": "Current active Team Access Key created by Master Admin",
+          "minLength": 6,
+          "maxLength": 32,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "memberCount": {
+          "type": "integer",
+          "description": "Current number of active team members (max 10)"
+        },
+        "memberSummaries": {
+          "type": "array",
+          "description": "Bounded summary list of up to 10 team members"
+        },
+        "projects": {
+          "type": "array",
+          "description": "List of studio projects in the shared workspace"
+        },
+        "screenplays": {
+          "type": "array",
+          "description": "List of screenplays across projects in the shared workspace"
+        },
+        "tasks": {
+          "type": "array",
+          "description": "List of production tasks across projects"
+        },
+        "moduleRecords": {
+          "type": "array",
+          "description": "List of breakdown, visualize, plan, and shoot module records"
+        },
+        "bin": {
+          "type": "array",
+          "description": "List of soft-deleted projects in the recycle bin"
+        },
+        "deletedModuleRecordIds": {
+          "type": "array",
+          "description": "Bounded list (max 500) of deleted module record ID tombstones for cross-device deletion parity"
+        },
+        "updatedByUid": {
+          "type": "string",
+          "description": "UID of the team member who performed the last sync",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "updatedByName": {
+          "type": "string",
+          "description": "Display name of the team member who performed the last sync",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "updatedByRole": {
+          "type": "string",
+          "description": "Film production role of the team member who performed the last sync",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when workspace was created"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when workspace was last updated"
+        }
+      },
+      "required": [
+        "workspaceId",
+        "ownerId",
+        "studioName",
+        "defaultMargin",
+        "draftEdgeShadow",
+        "activeAccessKey",
+        "memberCount",
+        "memberSummaries",
+        "projects",
+        "screenplays",
+        "tasks",
+        "moduleRecords",
+        "bin",
+        "updatedByUid",
+        "updatedByName",
+        "updatedByRole",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "TeamMember": {
+      "title": "TeamMember",
+      "description": "Public team member membership record (no PII) linked to a workspace via Team Access Key.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the team member",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "workspaceId": {
+          "type": "string",
+          "description": "Parent workspace ID",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Team member full name",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "role": {
+          "type": "string",
+          "description": "Team member film production role",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "accessKeyUsed": {
+          "type": "string",
+          "description": "Team Access Key used to join the workspace",
+          "minLength": 6,
+          "maxLength": 32,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "status": {
+          "type": "string",
+          "description": "Membership status",
+          "enum": ["active", "revoked"],
+          "maxLength": 16
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when member joined"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when member record was last updated"
+        }
+      },
+      "required": [
+        "uid",
+        "workspaceId",
+        "displayName",
+        "role",
+        "accessKeyUsed",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AccessKey": {
+      "title": "AccessKey",
+      "description": "Team Access Key document created by Master Admin to allow up to 10 team members to join.",
+      "type": "object",
+      "properties": {
+        "keyCode": {
+          "type": "string",
+          "description": "The Team Access Key code",
+          "minLength": 6,
+          "maxLength": 32,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "workspaceId": {
+          "type": "string",
+          "description": "Target workspace ID",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "description": "Master Admin UID who created the key",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "active": {
+          "type": "boolean",
+          "description": "Whether this access key is currently active"
+        },
+        "maxMembers": {
+          "type": "integer",
+          "description": "Maximum allowed team members (up to 10)"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when key was created"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when key was last updated"
+        }
+      },
+      "required": [
+        "keyCode",
+        "workspaceId",
+        "ownerId",
+        "active",
+        "maxMembers",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "TeamUserCredential": {
+      "title": "TeamUserCredential",
+      "description": "Team user account created by Master Admin with User ID, Name, Email, Role, Permission Level (view/edit/full), Temporary Password Hash, and Team Access Key.",
+      "type": "object",
+      "properties": {
+        "credentialId": {
+          "type": "string",
+          "description": "Unique Team User ID (e.g. FS-USR-01)",
+          "minLength": 3,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "workspaceId": {
+          "type": "string",
+          "description": "Target workspace ID",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "description": "Team User ID matching credentialId",
+          "minLength": 3,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Full name of the created team user",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "email": {
+          "type": "string",
+          "description": "Lowercase email address of the created team user",
+          "minLength": 3,
+          "maxLength": 120
+        },
+        "role": {
+          "type": "string",
+          "description": "Film production role of the team user",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "permission": {
+          "type": "string",
+          "description": "Assigned workspace permission level",
+          "enum": ["view", "comment", "edit", "full"],
+          "maxLength": 16
+        },
+        "permissionPresetId": {
+          "type": "string",
+          "description": "Assigned custom or built-in permission preset ID",
+          "minLength": 1,
+          "maxLength": 80,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "permissionPresetName": {
+          "type": "string",
+          "description": "Display name of the assigned permission preset",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "assignedPresetSnapshotJson": {
+          "type": "string",
+          "description": "Bounded JSON snapshot of the assigned 5-stage custom permission preset",
+          "maxLength": 12000
+        },
+        "passwordHash": {
+          "type": "string",
+          "description": "Deterministic credential hash for User ID + Password verification",
+          "minLength": 4,
+          "maxLength": 128
+        },
+        "mustChangePassword": {
+          "type": "boolean",
+          "description": "Whether the user should change their temporary password on first login"
+        },
+        "accessKey": {
+          "type": "string",
+          "description": "Bound Team Access Key code",
+          "minLength": 6,
+          "maxLength": 32,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "status": {
+          "type": "string",
+          "description": "Account status (active or suspended)",
+          "enum": ["active", "suspended"],
+          "maxLength": 16
+        },
+        "createdByUid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the Master Admin who created the user",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when user credential was created"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when user credential was last updated"
+        }
+      },
+      "required": [
+        "credentialId",
+        "workspaceId",
+        "userId",
+        "displayName",
+        "email",
+        "role",
+        "permission",
+        "passwordHash",
+        "mustChangePassword",
+        "accessKey",
+        "status",
+        "createdByUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/workspaces/{workspaceId}": {
+      "schema": {
+        "$ref": "#/entities/Workspace"
+      },
+      "description": "Shared Master Studio Workspace document"
+    },
+    "/workspaces/{workspaceId}/members/{memberId}": {
+      "schema": {
+        "$ref": "#/entities/TeamMember"
+      },
+      "description": "Team member membership records under the workspace"
+    },
+    "/workspaces/{workspaceId}/credentials/{credentialId}": {
+      "schema": {
+        "$ref": "#/entities/TeamUserCredential"
+      },
+      "description": "Team user credentials and permission levels created by Master Admin"
+    },
+    "/accessKeys/{keyId}": {
+      "schema": {
+        "$ref": "#/entities/AccessKey"
+      },
+      "description": "Team Access Keys created by Master Admin for team onboarding"
+    }
+  }
+}

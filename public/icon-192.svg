@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="192" height="192">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1e293b"/>
+      <stop offset="100%" stop-color="#090d16"/>
+    </linearGradient>
+    <linearGradient id="amberGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fbbf24"/>
+      <stop offset="100%" stop-color="#f59e0b"/>
+    </linearGradient>
+    <filter id="shadow" x="-10%" y="-10%" width="130%" height="130%">
+      <feDropShadow dx="0" dy="16" stdDeviation="20" flood-color="#000000" flood-opacity="0.6"/>
+    </filter>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bgGrad)"/>
+  <rect width="504" height="504" x="4" y="4" rx="108" fill="none" stroke="#f59e0b" stroke-opacity="0.25" stroke-width="4"/>
+  <g transform="translate(64, 76)" filter="url(#shadow)">
+    <rect x="20" y="110" width="344" height="230" rx="18" fill="#1e293b" stroke="#334155" stroke-width="4"/>
+    <line x1="20" y1="180" x2="364" y2="180" stroke="#334155" stroke-width="3"/>
+    <line x1="20" y1="260" x2="364" y2="260" stroke="#334155" stroke-width="3"/>
+    <line x1="140" y1="180" x2="140" y2="340" stroke="#334155" stroke-width="3"/>
+    <line x1="250" y1="180" x2="250" y2="340" stroke="#334155" stroke-width="3"/>
+    <text x="36" y="148" font-family="system-ui, sans-serif" font-size="18" font-weight="800" fill="#f59e0b" letter-spacing="3">FILM STUDIO</text>
+    <text x="36" y="208" font-family="monospace" font-size="12" fill="#64748b" font-weight="600">SCENE</text>
+    <text x="36" y="240" font-family="system-ui, sans-serif" font-size="24" font-weight="800" fill="#ffffff">04</text>
+    <text x="156" y="208" font-family="monospace" font-size="12" fill="#64748b" font-weight="600">TAKE</text>
+    <text x="156" y="240" font-family="system-ui, sans-serif" font-size="24" font-weight="800" fill="#ffffff">01</text>
+    <text x="266" y="208" font-family="monospace" font-size="12" fill="#64748b" font-weight="600">ROLL</text>
+    <text x="266" y="240" font-family="system-ui, sans-serif" font-size="24" font-weight="800" fill="#f59e0b">A1</text>
+    <rect x="36" y="280" width="312" height="42" rx="8" fill="#0f172a" stroke="#1e293b"/>
+    <circle cx="56" cy="301" r="5" fill="#ef4444"/>
+    <text x="74" y="307" font-family="'Courier New', monospace" font-size="16" font-weight="700" fill="#f8fafc" letter-spacing="1">00:04:12:18</text>
+    <text x="280" y="306" font-family="system-ui, sans-serif" font-size="12" font-weight="700" fill="#10b981">4K RAW</text>
+    <g transform="translate(16, 92) rotate(-14)">
+      <rect x="0" y="0" width="350" height="46" rx="8" fill="#0f172a" stroke="#475569" stroke-width="3"/>
+      <polygon points="30,2 62,2 40,44 8,44" fill="url(#amberGrad)"/>
+      <polygon points="90,2 122,2 100,44 68,44" fill="url(#amberGrad)"/>
+      <polygon points="150,2 182,2 160,44 128,44" fill="url(#amberGrad)"/>
+      <polygon points="210,2 242,2 220,44 188,44" fill="url(#amberGrad)"/>
+      <polygon points="270,2 302,2 280,44 248,44" fill="url(#amberGrad)"/>
+      <polygon points="330,2 346,2 340,12 340,44 308,44" fill="url(#amberGrad)"/>
+      <circle cx="20" cy="23" r="8" fill="#64748b" stroke="#334155" stroke-width="2"/>
+      <line x1="16" y1="23" x2="24" y2="23" stroke="#0f172a" stroke-width="2"/>
+    </g>
+  </g>
+</svg>

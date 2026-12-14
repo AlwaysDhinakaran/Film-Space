@@ -175,6 +175,7 @@ interface GoogleDriveSyncModalProps {
   permissionPresets?: CustomPermissionPreset[];
   user: User | null;
   needsAuth: boolean;
+  isCloudSyncLive?: boolean;
   isLoggingIn: boolean;
   isSyncing: boolean;
   lastSyncedAt: string | null;
@@ -245,7 +246,9 @@ interface GoogleDriveSyncModalProps {
     userId: string;
     password: string;
     accessKey: string;
-  }) => { valid: boolean; error: string; session?: ActiveTeamUserSession };
+  }) =>
+    | { valid: boolean; error: string; session?: ActiveTeamUserSession }
+    | Promise<{ valid: boolean; error: string; session?: ActiveTeamUserSession }>;
   onCompleteFirstLoginPasswordChange: (newPassword: string | null) => void;
   onLogoutTeamSession: () => void;
   onRevokeTeamMember: (memberUid: string) => Promise<void>;
@@ -318,6 +321,7 @@ export const GoogleDriveSyncModal: React.FC<GoogleDriveSyncModalProps> = ({
   permissionPresets: propPresets,
   user,
   needsAuth,
+  isCloudSyncLive = false,
   isLoggingIn,
   isSyncing,
   lastSyncedAt,
@@ -1397,10 +1401,9 @@ export const GoogleDriveSyncModal: React.FC<GoogleDriveSyncModalProps> = ({
       } else {
         setEditingUserMode(true);
       }
-      if (onSaveChangesAndRefresh) {
-        onSaveChangesAndRefresh();
-      }
+      return result;
     }
+    return null;
   };
 
   const handleShowUserCredentialsBanner = (u: TeamUserAccount) => {
@@ -2389,6 +2392,14 @@ export const GoogleDriveSyncModal: React.FC<GoogleDriveSyncModalProps> = ({
                         <span className="text-[10.5px] font-bold text-[#0052CC] bg-[#DEEBFF] px-2 py-0.5 rounded whitespace-nowrap">
                           {activeUsersCount} / {MAX_TEAM_MEMBERS} Active
                         </span>
+                        {isCloudSyncLive && (
+                          <span
+                            data-testid="cloud-sync-live-badge"
+                            className="text-[10.5px] font-bold text-[#006644] bg-[#E3FCEF] px-2 py-0.5 rounded whitespace-nowrap"
+                          >
+                            Cloud Sync Live
+                          </span>
+                        )}
                       </div>
                       <p className="text-xs text-[var(--txt-3)] mt-0.5">
                         Create team user accounts, assign group / key / permissions, and trigger Gmail credentials.
@@ -2416,6 +2427,38 @@ export const GoogleDriveSyncModal: React.FC<GoogleDriveSyncModalProps> = ({
                       </button>
                     </div>
                   </div>
+
+                  {/* Cross-Device Cloud Sync Status Banner (Visible on BOTH Mobile and Desktop when not Google-authenticated) */}
+                  {!isCloudSyncLive && (
+                    <div
+                      data-testid="cloud-sync-offline-banner"
+                      className="p-3 rounded-xl border border-[#FFAB00]/60 bg-[#FFFAE6] dark:bg-[#2B220B] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
+                    >
+                      <div className="flex items-start gap-2.5 min-w-0">
+                        <AlertTriangle className="w-4 h-4 text-[#FF8B00] shrink-0 mt-0.5" />
+                        <div className="min-w-0">
+                          <div className="text-xs font-extrabold text-[#172B4D] dark:text-[#FFDD80]">
+                            Cross-Device Cloud Sync Offline on This Device
+                          </div>
+                          <p className="text-[11px] text-[#42526E] dark:text-[#D6C79A] mt-0.5 leading-snug">
+                            Users created right now are saved only on this device. Connect your Master Google Account once here so Mobile &amp; Desktop sync live and new accounts can log in from any device.
+                          </p>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        data-testid="btn-connect-google-cloud-sync"
+                        disabled={isLoggingIn}
+                        onClick={() => {
+                          void onGoogleLogin();
+                        }}
+                        className="px-3.5 py-2 rounded-lg bg-[#0052CC] hover:bg-[#0747A6] text-white text-xs font-extrabold cursor-pointer flex items-center justify-center gap-1.5 shrink-0 whitespace-nowrap disabled:opacity-50"
+                      >
+                        <Cloud className="w-3.5 h-3.5" />
+                        <span>{isLoggingIn ? 'Connecting...' : 'Connect Google for Cloud Sync'}</span>
+                      </button>
+                    </div>
+                  )}
 
                   {/* Newly Created / Selected User Details & Email Trigger Card */}
                   {latestCreatedResult &&
@@ -6915,47 +6958,86 @@ export const GoogleDriveSyncModal: React.FC<GoogleDriveSyncModalProps> = ({
                   </div>
                 </div>
 
-                {/* Three Action Buttons inside Popup (auto-saves updated key & details first) */}
+                {!isCloudSyncLive && (
+                  <div
+                    data-testid="step3-cloud-sync-warning"
+                    className="p-2.5 rounded-xl border border-[#FFAB00]/60 bg-[#FFFAE6] dark:bg-[#2B220B] flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+                  >
+                    <p className="text-[11px] font-semibold text-[#172B4D] dark:text-[#FFDD80] leading-snug">
+                      Cloud Sync is offline on this device. Connect Google first so this user syncs to Desktop/Mobile and can log in anywhere.
+                    </p>
+                    <button
+                      type="button"
+                      disabled={isLoggingIn}
+                      onClick={() => {
+                        void onGoogleLogin();
+                      }}
+                      className="px-3 py-1.5 rounded-lg bg-[#0052CC] hover:bg-[#0747A6] text-white text-[11px] font-extrabold cursor-pointer whitespace-nowrap shrink-0 disabled:opacity-50"
+                    >
+                      {isLoggingIn ? 'Connecting...' : 'Connect Google'}
+                    </button>
+                  </div>
+                )}
+
+                {/* Three Action Buttons inside Popup (awaits cloud & server save BEFORE leaving page) */}
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                   {/* Send Credentials via Gmail */}
-                  <a
-                    href={step3EmailDraft.gmailComposeUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
+                  <button
+                    type="button"
+                    disabled={isTeamBusy}
                     data-testid="step3-send-credentials-gmail"
-                    onClick={() => {
-                      void handleCreateUserSubmit(undefined, { keepModalOpen: true });
+                    onClick={async () => {
+                      const saved = await handleCreateUserSubmit(undefined, { keepModalOpen: true });
+                      if (!saved) return;
+                      const url = saved.emailDraft?.gmailComposeUrl || step3EmailDraft.gmailComposeUrl;
+                      const a = document.createElement('a');
+                      a.href = url;
+                      a.target = '_blank';
+                      a.rel = 'noopener noreferrer';
+                      document.body.appendChild(a);
+                      a.click();
+                      document.body.removeChild(a);
                     }}
-                    className="p-2.5 rounded-xl border border-[#B3D4FF] bg-[#DEEBFF]/50 hover:bg-[#DEEBFF] text-[#0052CC] text-xs font-bold flex flex-col items-center justify-center gap-1 cursor-pointer transition-all text-center no-underline"
+                    className="p-2.5 rounded-xl border border-[#B3D4FF] bg-[#DEEBFF]/50 hover:bg-[#DEEBFF] text-[#0052CC] text-xs font-bold flex flex-col items-center justify-center gap-1 cursor-pointer transition-all text-center disabled:opacity-50"
                   >
                     <Send className="w-4 h-4 text-[#0052CC]" />
-                    <span>Send Credentials via Gmail</span>
-                  </a>
+                    <span>{isTeamBusy ? 'Saving...' : 'Send Credentials via Gmail'}</span>
+                  </button>
 
                   {/* Open Mail App */}
-                  <a
-                    href={step3EmailDraft.mailtoUrl}
-                    target="_top"
-                    rel="noopener noreferrer"
+                  <button
+                    type="button"
+                    disabled={isTeamBusy}
                     data-testid="step3-send-credentials-mailto"
-                    onClick={() => {
-                      void handleCreateUserSubmit(undefined, { keepModalOpen: true });
+                    onClick={async () => {
+                      const saved = await handleCreateUserSubmit(undefined, { keepModalOpen: true });
+                      if (!saved) return;
+                      const url = saved.emailDraft?.mailtoUrl || step3EmailDraft.mailtoUrl;
+                      const a = document.createElement('a');
+                      a.href = url;
+                      a.target = '_top';
+                      a.rel = 'noopener noreferrer';
+                      document.body.appendChild(a);
+                      a.click();
+                      document.body.removeChild(a);
                     }}
-                    className="p-2.5 rounded-xl border border-[var(--border)] bg-[var(--bg-input)] hover:border-[#0052CC] text-[var(--txt-2)] hover:text-[#0052CC] text-xs font-bold flex flex-col items-center justify-center gap-1 cursor-pointer transition-all text-center no-underline"
+                    className="p-2.5 rounded-xl border border-[var(--border)] bg-[var(--bg-input)] hover:border-[#0052CC] text-[var(--txt-2)] hover:text-[#0052CC] text-xs font-bold flex flex-col items-center justify-center gap-1 cursor-pointer transition-all text-center disabled:opacity-50"
                   >
                     <Mail className="w-4 h-4 text-[var(--txt-2)]" />
-                    <span>Open Mail App</span>
-                  </a>
+                    <span>{isTeamBusy ? 'Saving...' : 'Open Mail App'}</span>
+                  </button>
 
                   {/* Copy Details & Link */}
                   <button
                     type="button"
+                    disabled={isTeamBusy}
                     data-testid="step3-copy-credentials"
-                    onClick={() => {
-                      void handleCreateUserSubmit(undefined, { keepModalOpen: true });
-                      handleCopyCredentials(step3PreviewUser, step3LoginLink);
+                    onClick={async () => {
+                      const saved = await handleCreateUserSubmit(undefined, { keepModalOpen: true });
+                      if (!saved) return;
+                      handleCopyCredentials(saved.user || step3PreviewUser, saved.loginLink || step3LoginLink);
                     }}
-                    className="p-2.5 rounded-xl border border-[var(--border)] bg-[var(--bg-input)] hover:border-[#0052CC] text-[var(--txt-2)] hover:text-[#0052CC] text-xs font-bold flex flex-col items-center justify-center gap-1 cursor-pointer transition-all text-center"
+                    className="p-2.5 rounded-xl border border-[var(--border)] bg-[var(--bg-input)] hover:border-[#0052CC] text-[var(--txt-2)] hover:text-[#0052CC] text-xs font-bold flex flex-col items-center justify-center gap-1 cursor-pointer transition-all text-center disabled:opacity-50"
                   >
                     {copiedUserCredId === step3PreviewUser.userId ? (
                       <>
@@ -6993,12 +7075,15 @@ export const GoogleDriveSyncModal: React.FC<GoogleDriveSyncModalProps> = ({
                   {/* Final Centered Save & Sync Button */}
                   <button
                     type="button"
-                    onClick={() => handleCreateUserSubmit()}
+                    data-testid="step3-save-sync-account"
+                    onClick={() => {
+                      void handleCreateUserSubmit();
+                    }}
                     disabled={isTeamBusy}
                     className="w-full sm:w-auto px-8 py-3 rounded-xl bg-[#0052CC] hover:bg-[#0747A6] text-white text-xs font-extrabold cursor-pointer flex items-center justify-center gap-2 shadow-md transition-all disabled:opacity-50"
                   >
-                    <RefreshCw className="w-4 h-4" />
-                    <span>Save &amp; Sync Account</span>
+                    <RefreshCw className={`w-4 h-4 ${isTeamBusy ? 'animate-spin' : ''}`} />
+                    <span>{isTeamBusy ? 'Saving & Syncing...' : 'Save & Sync Account'}</span>
                   </button>
                 </div>
               </div>

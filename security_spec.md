@@ -1,18 +1,18 @@
 # Firestore Security Specification — Film Studio Workspace
 
 ## 1. Data Invariants
-1. **Default-Deny Catch-All**: Every path not explicitly matched under `/workspaces/{workspaceId}`, `/workspaces/{workspaceId}/members/{memberId}`, `/workspaces/{workspaceId}/credentials/{credentialId}`, or `/accessKeys/{keyId}` is denied (`allow read, write: if false`).
-2. **Verified Identity**: Every read and write operation requires a signed-in user with `request.auth.token.email_verified == true`.
-3. **Master Admin Authority**: Only the verified Master Admin (`request.auth.token.email == 'info.dhinakaran@gmail.com' && request.auth.token.email_verified == true`) can create a workspace, create/rotate/revoke `/accessKeys/{keyId}`, create/manage `/workspaces/{workspaceId}/credentials/{credentialId}`, or revoke a member.
+1. **Default-Deny Catch-All**: Every path not explicitly matched under `/workspaces/{workspaceId}`, `/workspaces/{workspaceId}/members/{memberId}`, `/workspaces/{workspaceId}/credentials/{credentialId}`, `/workspaces/{workspaceId}/loginProofs/{proofId}`, `/workspaces/{workspaceId}/permissionPresets/{presetId}`, or `/accessKeys/{keyId}` is denied (`allow read, write: if false`).
+2. **Verified Identity**: Every write and every PII read requires a signed-in user with `request.auth.token.email_verified == true`.
+3. **Master Admin Authority**: Only the verified Master Admin (`request.auth.token.email == 'info.dhinakaran@gmail.com' && request.auth.token.email_verified == true`) can create a workspace, create/rotate/revoke `/accessKeys/{keyId}`, create/manage `/workspaces/{workspaceId}/credentials/{credentialId}`, `/loginProofs/{proofId}`, `/permissionPresets/{presetId}`, or revoke a member.
 4. **Master Gate & Team Access Key Verification**: A non-admin user can only create their own membership document `/workspaces/{workspaceId}/members/{request.auth.uid}` if:
    - The parent `/workspaces/{workspaceId}` exists,
    - `incoming().accessKeyUsed` matches the parent workspace's `activeAccessKey`,
    - `/accessKeys/$(incoming().accessKeyUsed)` exists and has `active == true`,
-   - The parent workspace has `memberCount < 10` (strictly capped at 10 users),
+   - The parent workspace has `memberCount < 50` (strictly capped at 50 studio users),
    - Their `role` is not `'Master Admin'` (preventing privilege escalation).
-5. **PII Isolation**: No email addresses, phone numbers, or street addresses are stored in `/workspaces/{workspaceId}` or `/workspaces/{workspaceId}/members/{memberId}`. In `/workspaces/{workspaceId}/credentials/{credentialId}`, `get` access is restricted strictly to `isMasterAdmin()` or the verified email owner (`request.auth.token.email == existing().email`).
-6. **No Blanket List Queries**: Collection-wide `list` operations are disabled (`allow list: if false;`) across all collections; all reads use direct document paths (`get`).
-7. **Temporal & Identity Immutability**: `createdAt` and `updatedAt` must equal `request.time`; `ownerId`, `workspaceId`, `uid`, `credentialId`, `userId`, and `createdAt` are immutable across updates.
+5. **PII Isolation**: No email addresses, phone numbers, plaintext temporary passwords, or street addresses are stored in `/workspaces/{workspaceId}`, `/members/{memberId}`, `/loginProofs/{proofId}`, `/permissionPresets/{presetId}`, or `/accessKeys/{keyId}`. In `/credentials/{credentialId}`, `get` access is restricted strictly to `isMasterAdmin()` or the verified email owner (`request.auth.token.email == existing().email`).
+6. **No Blanket List Queries**: `list` is disabled (`allow list: if false;`) on `/workspaces`, `/members`, and `/loginProofs`. On `/credentials`, `/permissionPresets`, and `/accessKeys`, `list` is strictly restricted to `isMasterAdmin()` with explicit `resource.data` binding.
+7. **Temporal & Identity Immutability**: `createdAt` and `updatedAt` must equal `request.time`; `ownerId`, `workspaceId`, `uid`, `credentialId`, `proofId`, `presetId`, `userId`, and `createdAt` are immutable across updates.
 
 ## 2. The "Dirty Dozen" Adversarial Payloads
 

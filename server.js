@@ -1349,8 +1349,24 @@ app.get("/api/team-users", (_req, res) => {
 app.post("/api/team-users", (req, res) => {
   const incoming = req.body?.user;
   const incomingList = req.body?.users;
+  const healAuthOnly = Boolean(req.body?.healAuthOnly);
   const current = readStoredUsers();
   const deleted = new Set(readDeletedUsers());
+  const mergeWithPreservedAuth = (existing, nextUser) => {
+    if (!existing) return nextUser;
+    if (healAuthOnly) {
+      return {
+        ...existing,
+        passwordHash: existing.passwordHash || nextUser.passwordHash,
+        tempPassword: existing.tempPassword || nextUser.tempPassword
+      };
+    }
+    return {
+      ...nextUser,
+      passwordHash: nextUser.passwordHash || existing.passwordHash,
+      tempPassword: nextUser.tempPassword || existing.tempPassword
+    };
+  };
   if (Array.isArray(incomingList)) {
     const forceOverwrite = Boolean(req.body?.forceOverwrite);
     const map = /* @__PURE__ */ new Map();
@@ -1368,7 +1384,13 @@ app.post("/api/team-users", (req, res) => {
         }
         const existing = map.get(id);
         if (!existing || forceOverwrite || !existing.updatedAtIso || u.updatedAtIso && String(u.updatedAtIso) >= String(existing.updatedAtIso)) {
-          map.set(id, u);
+          map.set(id, mergeWithPreservedAuth(existing, u));
+        } else if (existing && (!existing.passwordHash || !existing.tempPassword)) {
+          map.set(id, {
+            ...existing,
+            passwordHash: existing.passwordHash || u.passwordHash,
+            tempPassword: existing.tempPassword || u.tempPassword
+          });
         }
       }
     });
@@ -1387,8 +1409,12 @@ app.post("/api/team-users", (req, res) => {
     deleted.delete(targetId);
     writeDeletedUsers(Array.from(deleted));
   }
+  const existingRecord = current.find(
+    (u) => String(u?.userId || "").toUpperCase() === targetId
+  );
+  const mergedSingle = mergeWithPreservedAuth(existingRecord, incoming);
   const next = [
-    incoming,
+    mergedSingle,
     ...current.filter((u) => String(u?.userId || "").toUpperCase() !== targetId)
   ];
   writeStoredUsers(next);

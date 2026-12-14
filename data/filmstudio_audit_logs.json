@@ -1,5 +1,15 @@
 [
   {
+    "id": "AUD-1797093757969-C16AF",
+    "actorName": "Dhinakaran",
+    "actorUserId": "MASTER-01",
+    "actorRole": "Master Admin",
+    "category": "auth",
+    "action": "Team User Login",
+    "target": "Dhana (X742672) signed in with key FS-PROJECT-1",
+    "timestamp": 1797093757969
+  },
+  {
     "id": "AUD-1796729839291-NZA3W",
     "actorName": "Dhinakaran",
     "actorUserId": "MASTER-01",
@@ -2622,15 +2632,5 @@
     "action": "Master Admin Login",
     "target": "Master Admin (info.dhinakaran@gmail.com) signed in with full studio control",
     "timestamp": 1794310769958
-  },
-  {
-    "id": "AUD-1794310436676-GUTNJ",
-    "actorName": "Dhinakaran",
-    "actorUserId": "MASTER-01",
-    "actorRole": "Master Admin",
-    "category": "workspace",
-    "action": "Team Chats Activity",
-    "target": "Sent chat post in FE (GKKBBMC)",
-    "timestamp": 1794310436676
   }
 ]

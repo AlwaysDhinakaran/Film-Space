@@ -326,6 +326,7 @@ export const ProjectStoryboardsWorkspace: React.FC<ProjectStoryboardsWorkspacePr
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const [mobileMoreOpen, setMobileMoreOpen] = useState(false);
+  const [exportMenuOpen, setExportMenuOpen] = useState(false);
 
   const hasActiveStoryboardFilters =
     sceneFilter !== 'all' ||
@@ -789,7 +790,7 @@ export const ProjectStoryboardsWorkspace: React.FC<ProjectStoryboardsWorkspacePr
 
   // Export Storyboard Presentation PDF
   const handleExportStoryboardPdf = (layout: '6-panel' | '2-panel' | 'deck') => {
-    if (!activeShotList) return;
+    if (!activeShotList || !canExport) return;
     const payload = buildStoryboardPresentationPdfPayload({
       shotList: activeShotList,
       layout,
@@ -1109,6 +1110,81 @@ export const ProjectStoryboardsWorkspace: React.FC<ProjectStoryboardsWorkspacePr
               <Sparkles size={13} />
               <span>Auto-Frame Sequence</span>
             </button>
+          )}
+
+          {/* Export Storyboard PDF Menu */}
+          {activeShotList && canExport && (
+            <div className="relative">
+              <button
+                type="button"
+                data-testid="storyboard-export-pdf-btn"
+                aria-expanded={exportMenuOpen}
+                aria-haspopup="menu"
+                onClick={() => setExportMenuOpen((v) => !v)}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--bg)] hover:bg-[var(--surface-hover)] text-xs font-semibold text-[var(--txt)] transition-colors cursor-pointer"
+                title="Export Storyboard Presentation PDF"
+              >
+                <Printer size={13} className="text-[#0052CC]" />
+                <span>Export PDF</span>
+              </button>
+
+              {exportMenuOpen && (
+                <>
+                  <div
+                    className="fixed inset-0 z-30"
+                    onClick={() => setExportMenuOpen(false)}
+                  />
+                  <div
+                    role="menu"
+                    data-testid="storyboard-export-pdf-menu"
+                    className="absolute right-0 mt-1.5 w-60 rounded-xl border border-[var(--border)] bg-[var(--bg-card)] shadow-xl py-1.5 z-40"
+                  >
+                    <div className="px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-[var(--txt-muted)]">
+                      Presentation PDF Layouts
+                    </div>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      data-testid="storyboard-export-6panel"
+                      onClick={() => {
+                        setExportMenuOpen(false);
+                        handleExportStoryboardPdf('6-panel');
+                      }}
+                      className="w-full text-left px-3 py-2 text-xs font-semibold text-[var(--txt)] hover:bg-[var(--bg-subtle)] flex items-center justify-between gap-2 cursor-pointer"
+                    >
+                      <span>6-Panel Storyboard Sheet</span>
+                      <span className="text-[10px] text-[var(--txt-muted)]">A4 Grid</span>
+                    </button>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      data-testid="storyboard-export-2panel"
+                      onClick={() => {
+                        setExportMenuOpen(false);
+                        handleExportStoryboardPdf('2-panel');
+                      }}
+                      className="w-full text-left px-3 py-2 text-xs font-semibold text-[var(--txt)] hover:bg-[var(--bg-subtle)] flex items-center justify-between gap-2 cursor-pointer"
+                    >
+                      <span>2-Panel Director Deck</span>
+                      <span className="text-[10px] text-[var(--txt-muted)]">Notes</span>
+                    </button>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      data-testid="storyboard-export-deck"
+                      onClick={() => {
+                        setExportMenuOpen(false);
+                        handleExportStoryboardPdf('deck');
+                      }}
+                      className="w-full text-left px-3 py-2 text-xs font-semibold text-[var(--txt)] hover:bg-[var(--bg-subtle)] flex items-center justify-between gap-2 cursor-pointer"
+                    >
+                      <span>1-Panel Widescreen Pitch</span>
+                      <span className="text-[10px] text-[var(--txt-muted)]">16:9</span>
+                    </button>
+                  </div>
+                </>
+              )}
+            </div>
           )}
 
         </div>
@@ -2678,6 +2754,60 @@ export const ProjectStoryboardsWorkspace: React.FC<ProjectStoryboardsWorkspacePr
                   </div>
 
                   {/* One-Tap Exports */}
+                  {canExport && (
+                    <div className="pt-2 border-t border-[var(--border)] space-y-1.5">
+                      <label className="block text-[10px] font-bold uppercase tracking-wider text-[var(--txt-muted)]">
+                        Export Presentation PDF
+                      </label>
+                      <div className="grid grid-cols-1 gap-1.5">
+                        <button
+                          type="button"
+                          data-testid="storyboard-mobile-export-6panel"
+                          onClick={() => {
+                            setMobileMoreOpen(false);
+                            handleExportStoryboardPdf('6-panel');
+                          }}
+                          className="w-full flex items-center justify-between px-3 py-2 rounded-xl border border-[var(--border)] bg-[var(--bg-subtle)] text-xs font-bold text-[var(--txt)] cursor-pointer"
+                        >
+                          <span className="inline-flex items-center gap-1.5">
+                            <Printer className="w-3.5 h-3.5 text-[#0052CC]" />
+                            <span>6-Panel Storyboard Sheet</span>
+                          </span>
+                          <span className="text-[10px] text-[var(--txt-muted)]">PDF</span>
+                        </button>
+                        <button
+                          type="button"
+                          data-testid="storyboard-mobile-export-2panel"
+                          onClick={() => {
+                            setMobileMoreOpen(false);
+                            handleExportStoryboardPdf('2-panel');
+                          }}
+                          className="w-full flex items-center justify-between px-3 py-2 rounded-xl border border-[var(--border)] bg-[var(--bg-subtle)] text-xs font-bold text-[var(--txt)] cursor-pointer"
+                        >
+                          <span className="inline-flex items-center gap-1.5">
+                            <Printer className="w-3.5 h-3.5 text-[#0052CC]" />
+                            <span>2-Panel Director Presentation</span>
+                          </span>
+                          <span className="text-[10px] text-[var(--txt-muted)]">PDF</span>
+                        </button>
+                        <button
+                          type="button"
+                          data-testid="storyboard-mobile-export-deck"
+                          onClick={() => {
+                            setMobileMoreOpen(false);
+                            handleExportStoryboardPdf('deck');
+                          }}
+                          className="w-full flex items-center justify-between px-3 py-2 rounded-xl border border-[var(--border)] bg-[var(--bg-subtle)] text-xs font-bold text-[var(--txt)] cursor-pointer"
+                        >
+                          <span className="inline-flex items-center gap-1.5">
+                            <Printer className="w-3.5 h-3.5 text-[#0052CC]" />
+                            <span>1-Panel Widescreen Pitch Deck</span>
+                          </span>
+                          <span className="text-[10px] text-[var(--txt-muted)]">PDF</span>
+                        </button>
+                      </div>
+                    </div>
+                  )}
                 </>
               )}
 

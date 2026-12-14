@@ -1,15 +1,8 @@
-import { initializeApp, getApps, getApp } from 'firebase/app';
-import {
-  getAuth,
-  initializeAuth,
-  inMemoryPersistence,
-  browserPopupRedirectResolver,
-  type Auth,
-  type User,
-} from 'firebase/auth';
+import { type User } from 'firebase/auth';
 import {
   getFirestore,
   initializeFirestore,
+  collection,
   doc,
   getDoc,
   getDocFromServer,
@@ -17,6 +10,9 @@ import {
   updateDoc,
   deleteDoc,
   onSnapshot,
+  query,
+  where,
+  limit,
   serverTimestamp,
   type Firestore,
   type Unsubscribe,
@@ -28,13 +24,18 @@ import {
   validateTeamJoinInput,
   isMasterAdminEmail,
   hashTeamPassword,
+  computeTeamLoginProofId,
+  computeTeamPasswordLoginProofId,
   MAX_TEAM_MEMBERS,
   TEAM_CHATS_FIRESTORE_RELAY_RECORD_ID,
   buildFirestoreRollingChatRelayRecord,
   type FlattenedScreenplayDoc,
   type TeamMemberSummary,
   type TeamPermissionLevel,
+  type TeamAccountType,
   type TeamUserAccount,
+  type MasterAccessKeyRecord,
+  type CustomPermissionPreset,
   type Project,
   type ScreenplayDoc,
   type StudioTask,
@@ -43,15 +44,13 @@ import {
   type TeamChatBackupArchive,
 } from '../utils/studioLogic';
 import {
-  purgeStaleFirebaseAuthStorage,
+  sharedFirebaseApp,
+  sharedFirebaseAuth,
   isFirestoreAuthTokenHealthy,
   type WorkspaceBackupPayload,
 } from './googleDriveSync';
 
-purgeStaleFirebaseAuthStorage();
-
-const app =
-  getApps().find((a) => a.name === '[DEFAULT]') || initializeApp(firebaseConfig);
+const app = sharedFirebaseApp;
 
 function createFirestoreInstance(): Firestore {
   if (typeof window !== 'undefined') {
@@ -71,19 +70,7 @@ function createFirestoreInstance(): Firestore {
 }
 
 export const db = createFirestoreInstance();
-
-function createMemoryAuthForDefaultApp(): Auth {
-  try {
-    return initializeAuth(app, {
-      persistence: inMemoryPersistence,
-      popupRedirectResolver: browserPopupRedirectResolver,
-    });
-  } catch {
-    return getAuth(app);
-  }
-}
-
-export const auth = createMemoryAuthForDefaultApp();
+export const auth = sharedFirebaseAuth;
 
 export const MASTER_WORKSPACE_ID = 'master_studio';
 
@@ -782,103 +769,555 @@ export interface TeamUserCredentialFirestoreDoc {
   updatedAt?: unknown;
 }
 
+let ensureMasterWorkspaceInFlight: Promise<boolean> | null = null;
+
+/**
+ * Ensures the parent /workspaces/master_studio document exists in Firestore
+ * before Master writes child credentials, loginProofs, or permissionPresets.
+ * Deduplicates concurrent calls so parallel user backfills never race on creation.
+ */
+async function ensureMasterWorkspaceDocExists(masterUser: User): Promise<boolean> {
+  const currentUid = auth.currentUser?.uid || masterUser.uid;
+  if (!auth.currentUser || !isMasterAdminEmail(auth.currentUser.email)) return false;
+  if (ensureMasterWorkspaceInFlight) {
+    return ensureMasterWorkspaceInFlight;
+  }
+  const wsRef = doc(db, 'workspaces', MASTER_WORKSPACE_ID);
+  ensureMasterWorkspaceInFlight = (async () => {
+    try {
+      const wsSnap = await getDoc(wsRef);
+      if (wsSnap.exists()) return true;
+      const masterName =
+        (masterUser.displayName || '').trim().slice(0, 80) || 'Dhinakaran';
+      await setDoc(wsRef, {
+        workspaceId: MASTER_WORKSPACE_ID,
+        ownerId: currentUid,
+        studioName: 'Film Studio Production',
+        defaultMargin: 'normal',
+        draftEdgeShadow: true,
+        activeAccessKey: 'FS-TEAM-2026',
+        memberCount: 1,
+        memberSummaries: [
+          {
+            uid: currentUid,
+            displayName: masterName,
+            role: 'Master Admin',
+            status: 'active',
+            joinedAt: new Date().toISOString(),
+          },
+        ],
+        projects: [],
+        screenplays: [],
+        tasks: [],
+        moduleRecords: [],
+        bin: [],
+        deletedModuleRecordIds: [],
+        updatedByUid: currentUid,
+        updatedByName: masterName,
+        updatedByRole: 'Master Admin',
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+      return true;
+    } catch (error) {
+      if (error instanceof Error && error.message.includes('token-service-api')) {
+        return false;
+      }
+      handleFirestoreError(error, OperationType.WRITE, `workspaces/${MASTER_WORKSPACE_ID}`);
+    } finally {
+      ensureMasterWorkspaceInFlight = null;
+    }
+  })();
+  return ensureMasterWorkspaceInFlight;
+}
+
+function buildOptionalCredentialFields(account: TeamUserAccount): Record<string, unknown> {
+  const fields: Record<string, unknown> = {};
+  if (account.accountType === 'team' || account.accountType === 'guest') {
+    fields.accountType = account.accountType;
+  }
+  const cleanExpires = (account.expiresAtIso || '').trim().slice(0, 40);
+  if (cleanExpires) fields.expiresAtIso = cleanExpires;
+  const cleanGroupId = (account.groupId || '').trim().slice(0, 80);
+  if (cleanGroupId) fields.groupId = cleanGroupId;
+  const cleanGroupName = (account.groupName || '').trim().slice(0, 120);
+  if (cleanGroupName) fields.groupName = cleanGroupName;
+  if (Array.isArray(account.allowedProjectIds)) {
+    const cleanProjectIds = Array.from(
+      new Set(
+        account.allowedProjectIds
+          .map((pid) => String(pid || '').trim())
+          .filter(Boolean)
+      )
+    ).slice(0, 50);
+    fields.allowedProjectIds = cleanProjectIds;
+  }
+  const cleanPresetId = (account.permissionPresetId || '')
+    .trim()
+    .replace(/[^a-zA-Z0-9_\-]/g, '')
+    .slice(0, 80);
+  if (cleanPresetId.length >= 1) fields.permissionPresetId = cleanPresetId;
+  const cleanPresetName = (account.permissionPresetName || '').trim().slice(0, 120);
+  if (cleanPresetName.length >= 1) fields.permissionPresetName = cleanPresetName;
+  if (account.assignedPresetSnapshot) {
+    try {
+      const rawJson = JSON.stringify(account.assignedPresetSnapshot);
+      if (rawJson.length > 0 && rawJson.length <= 12000) {
+        fields.assignedPresetSnapshotJson = rawJson;
+      }
+    } catch {
+      // Skip invalid snapshot
+    }
+  }
+  const cleanCreatedIso = (account.createdAtIso || '').trim().slice(0, 40);
+  if (cleanCreatedIso) fields.createdAtIso = cleanCreatedIso;
+  const cleanUpdatedIso = (account.updatedAtIso || new Date().toISOString()).trim().slice(0, 40);
+  if (cleanUpdatedIso) fields.updatedAtIso = cleanUpdatedIso;
+  return fields;
+}
+
+function mapFirestoreDocToTeamUserAccount(data: Record<string, any>): TeamUserAccount {
+  let parsedSnapshot: TeamUserAccount['assignedPresetSnapshot'] | undefined;
+  if (typeof data.assignedPresetSnapshotJson === 'string' && data.assignedPresetSnapshotJson.length > 0) {
+    try {
+      parsedSnapshot = JSON.parse(data.assignedPresetSnapshotJson);
+    } catch {
+      parsedSnapshot = undefined;
+    }
+  }
+  const createdIso =
+    typeof data.createdAtIso === 'string' && data.createdAtIso
+      ? data.createdAtIso
+      : new Date().toISOString();
+  const updatedIso =
+    typeof data.updatedAtIso === 'string' && data.updatedAtIso
+      ? data.updatedAtIso
+      : createdIso;
+
+  return {
+    userId: String(data.userId || data.credentialId || '').trim().toUpperCase(),
+    displayName: String(data.displayName || 'Team Member'),
+    email: typeof data.email === 'string' ? data.email : '',
+    role: String(data.role || 'Team Member'),
+    permission: (data.permission || 'view') as TeamPermissionLevel,
+    accountType: (data.accountType === 'guest' ? 'guest' : 'team') as TeamAccountType,
+    expiresAtIso: typeof data.expiresAtIso === 'string' ? data.expiresAtIso : undefined,
+    tempPassword: '',
+    passwordHash: String(data.passwordHash || ''),
+    mustChangePassword: Boolean(data.mustChangePassword),
+    accessKey: String(data.accessKey || 'FS-TEAM-2026').trim().toUpperCase(),
+    allowedProjectIds: Array.isArray(data.allowedProjectIds)
+      ? data.allowedProjectIds.map((id: unknown) => String(id || '').trim()).filter(Boolean)
+      : undefined,
+    groupId: typeof data.groupId === 'string' ? data.groupId : undefined,
+    groupName: typeof data.groupName === 'string' ? data.groupName : undefined,
+    permissionPresetId:
+      typeof data.permissionPresetId === 'string' ? data.permissionPresetId : undefined,
+    permissionPresetName:
+      typeof data.permissionPresetName === 'string' ? data.permissionPresetName : undefined,
+    assignedPresetSnapshot: parsedSnapshot,
+    status: data.status === 'suspended' ? 'suspended' : 'active',
+    createdAtIso: createdIso,
+    updatedAtIso: updatedIso,
+  };
+}
+
 /**
  * Master Admin: Saves or updates a created Team User's credential document in Firestore
- * at /workspaces/master_studio/credentials/{userId}
+ * at /workspaces/master_studio/credentials/{userId} AND its zero-PII login proof at
+ * /workspaces/master_studio/loginProofs/{proofId} so mobile & laptop stay in instant sync
+ * and the new account can log in immediately from any device.
  */
 export async function saveTeamUserCredentialToFirestore(
   masterUser: User,
-  account: TeamUserAccount
-): Promise<void> {
+  account: TeamUserAccount,
+  previousAccount?: TeamUserAccount
+): Promise<boolean> {
   if (!isMasterAdminEmail(masterUser.email)) {
     throw new Error('Only the Master Account (info.dhinakaran@gmail.com) can manage team user credentials in cloud.');
   }
-  if (!isFirestoreAuthTokenHealthy() || !auth.currentUser) return;
+  const activeAuthUser = auth.currentUser;
+  if (!activeAuthUser || !isMasterAdminEmail(activeAuthUser.email)) return false;
+  if (!isFirestoreAuthTokenHealthy()) {
+    try {
+      await activeAuthUser.getIdToken(false);
+    } catch {
+      return false;
+    }
+  }
   const credId = account.userId.trim().toUpperCase();
+  const cleanAccessKey = account.accessKey.trim().toUpperCase();
+  const cleanPasswordHash = (
+    account.passwordHash ||
+    (account.tempPassword ? hashTeamPassword(credId, account.tempPassword) : '')
+  ).trim();
+  if (!credId || !cleanPasswordHash || cleanAccessKey.length < 6) {
+    return false;
+  }
+
+  const wsReady = await ensureMasterWorkspaceDocExists(activeAuthUser);
+  if (!wsReady) return false;
+
   const credPath = `workspaces/${MASTER_WORKSPACE_ID}/credentials/${credId}`;
+  const firestorePermission: TeamPermissionLevel =
+    account.permission === 'view' ||
+    account.permission === 'comment' ||
+    account.permission === 'edit' ||
+    account.permission === 'full'
+      ? account.permission
+      : 'view';
+  const safeRole =
+    (account.role || 'Team Member').trim() === 'Master Admin'
+      ? 'Producer'
+      : (account.role || 'Team Member').trim().slice(0, 60);
+  const safeEmail = (account.email || `${credId.toLowerCase()}@studio.local`)
+    .trim()
+    .toLowerCase()
+    .slice(0, 120);
+  const optionalFields = buildOptionalCredentialFields({
+    ...account,
+    passwordHash: cleanPasswordHash,
+  });
+
   try {
-    const existingSnap = await getDoc(
-      doc(db, 'workspaces', MASTER_WORKSPACE_ID, 'credentials', credId)
-    );
-    const firestorePermission: TeamPermissionLevel =
-      account.permission === 'view' ||
-      account.permission === 'comment' ||
-      account.permission === 'edit' ||
-      account.permission === 'full'
-        ? account.permission
-        : 'view';
-
-    const cleanPresetId = (account.permissionPresetId || '')
-      .trim()
-      .replace(/[^a-zA-Z0-9_\-]/g, '')
-      .slice(0, 80);
-    const cleanPresetName = (account.permissionPresetName || '').trim().slice(0, 120);
-    let snapshotJson = '';
-    if (account.assignedPresetSnapshot) {
-      try {
-        const rawJson = JSON.stringify(account.assignedPresetSnapshot);
-        if (rawJson.length <= 12000) {
-          snapshotJson = rawJson;
-        }
-      } catch {
-        snapshotJson = '';
-      }
-    }
-
-    const optionalRoleFields: Record<string, string> = {};
-    if (cleanPresetId.length >= 1) {
-      optionalRoleFields.permissionPresetId = cleanPresetId;
-    }
-    if (cleanPresetName.length >= 1) {
-      optionalRoleFields.permissionPresetName = cleanPresetName;
-    }
-    if (snapshotJson.length > 0) {
-      optionalRoleFields.assignedPresetSnapshotJson = snapshotJson;
-    }
+    const credRef = doc(db, 'workspaces', MASTER_WORKSPACE_ID, 'credentials', credId);
+    const existingSnap = await getDoc(credRef);
+    const existingData = existingSnap.exists() ? existingSnap.data() : null;
 
     if (!existingSnap.exists()) {
-      await setDoc(doc(db, 'workspaces', MASTER_WORKSPACE_ID, 'credentials', credId), {
+      await setDoc(credRef, {
         credentialId: credId,
         userId: credId,
         workspaceId: MASTER_WORKSPACE_ID,
-        displayName: account.displayName.slice(0, 80),
-        email: account.email.trim().toLowerCase().slice(0, 120),
-        role: account.role.slice(0, 60),
+        displayName: (account.displayName || credId).trim().slice(0, 80),
+        email: safeEmail,
+        role: safeRole,
         permission: firestorePermission,
-        ...optionalRoleFields,
-        passwordHash: account.passwordHash,
-        accessKey: account.accessKey.trim().toUpperCase(),
-        status: account.status,
+        ...optionalFields,
+        passwordHash: cleanPasswordHash,
+        accessKey: cleanAccessKey,
+        status: account.status === 'suspended' ? 'suspended' : 'active',
         mustChangePassword: Boolean(account.mustChangePassword),
-        createdByUid: masterUser.uid,
+        createdByUid: activeAuthUser.uid,
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
       });
     } else {
-      const existingData = existingSnap.data();
-      await updateDoc(doc(db, 'workspaces', MASTER_WORKSPACE_ID, 'credentials', credId), {
-        credentialId: credId,
-        userId: credId,
-        workspaceId: MASTER_WORKSPACE_ID,
-        displayName: account.displayName.slice(0, 80),
-        email: account.email.trim().toLowerCase().slice(0, 120),
-        role: account.role.slice(0, 60),
+      await updateDoc(credRef, {
+        displayName: (account.displayName || credId).trim().slice(0, 80) || credId,
+        email: safeEmail,
+        role: safeRole,
         permission: firestorePermission,
-        ...optionalRoleFields,
-        passwordHash: account.passwordHash,
-        accessKey: account.accessKey.trim().toUpperCase(),
-        status: account.status,
+        ...optionalFields,
+        passwordHash: cleanPasswordHash,
+        accessKey: cleanAccessKey,
+        status: account.status === 'suspended' ? 'suspended' : 'active',
         mustChangePassword: Boolean(account.mustChangePassword),
-        createdByUid: existingData.createdByUid || masterUser.uid,
         updatedAt: serverTimestamp(),
       });
     }
+
+    // Write zero-PII loginProofs (both keyed lp_... and password-only lpp_...)
+    // so manual login from any device works whether the user enters User ID + Password + Key
+    // or User ID + Password alone (without exposing emails or PII).
+    const upsertLoginProof = async (targetProofId: string) => {
+      const proofRef = doc(db, 'workspaces', MASTER_WORKSPACE_ID, 'loginProofs', targetProofId);
+      const existingProofSnap = await getDoc(proofRef);
+
+      if (!existingProofSnap.exists()) {
+        await setDoc(proofRef, {
+          proofId: targetProofId,
+          workspaceId: MASTER_WORKSPACE_ID,
+          userId: credId,
+          displayName: (account.displayName || credId).trim().slice(0, 80),
+          role: safeRole,
+          permission: firestorePermission,
+          ...optionalFields,
+          passwordHash: cleanPasswordHash,
+          accessKey: cleanAccessKey,
+          status: account.status === 'suspended' ? 'suspended' : 'active',
+          mustChangePassword: Boolean(account.mustChangePassword),
+          createdByUid: activeAuthUser.uid,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+      } else {
+        await updateDoc(proofRef, {
+          displayName: (account.displayName || credId).trim().slice(0, 80),
+          role: safeRole,
+          permission: firestorePermission,
+          ...optionalFields,
+          passwordHash: cleanPasswordHash,
+          accessKey: cleanAccessKey,
+          status: account.status === 'suspended' ? 'suspended' : 'active',
+          mustChangePassword: Boolean(account.mustChangePassword),
+          updatedAt: serverTimestamp(),
+        });
+      }
+    };
+
+    const proofId = computeTeamLoginProofId(credId, cleanPasswordHash, cleanAccessKey);
+    const pwdProofId = computeTeamPasswordLoginProofId(credId, cleanPasswordHash);
+    await upsertLoginProof(proofId);
+    await upsertLoginProof(pwdProofId);
+
+    // Clean up stale proofs if password or accessKey changed
+    const oldHash = previousAccount?.passwordHash || existingData?.passwordHash;
+    const oldKey = previousAccount?.accessKey || existingData?.accessKey;
+    if (oldHash && oldKey) {
+      const oldProofId = computeTeamLoginProofId(credId, String(oldHash), String(oldKey));
+      if (oldProofId !== proofId) {
+        await deleteDoc(
+          doc(db, 'workspaces', MASTER_WORKSPACE_ID, 'loginProofs', oldProofId)
+        ).catch(() => {});
+      }
+    }
+    if (oldHash) {
+      const oldPwdProofId = computeTeamPasswordLoginProofId(credId, String(oldHash));
+      if (oldPwdProofId !== pwdProofId) {
+        await deleteDoc(
+          doc(db, 'workspaces', MASTER_WORKSPACE_ID, 'loginProofs', oldPwdProofId)
+        ).catch(() => {});
+      }
+    }
+    return true;
   } catch (error) {
     if (error instanceof Error && error.message.includes('token-service-api')) {
-      return;
+      return false;
     }
     handleFirestoreError(error, OperationType.WRITE, credPath);
   }
+}
+
+/**
+ * Structured wrapper around saveTeamUserCredentialToFirestore that never swallows
+ * why Cloud Sync failed (e.g. Master not signed in with Google vs Firestore error).
+ */
+export async function syncTeamUserCredentialToFirestoreWithStatus(
+  masterUser: User | null | undefined,
+  account: TeamUserAccount,
+  previousAccount?: TeamUserAccount
+): Promise<{ ok: boolean; reason?: string }> {
+  const activeAuthUser = auth.currentUser;
+  const effectiveUser = activeAuthUser || masterUser;
+  if (!activeAuthUser || !effectiveUser || !isMasterAdminEmail(activeAuthUser.email)) {
+    return { ok: false, reason: 'not_google_signed_in' };
+  }
+  try {
+    const ok = await saveTeamUserCredentialToFirestore(
+      effectiveUser,
+      account,
+      previousAccount
+    );
+    if (!ok) {
+      return { ok: false, reason: 'missing_credentials_or_auth' };
+    }
+    return { ok: true };
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    return { ok: false, reason: msg.slice(0, 180) };
+  }
+}
+
+/**
+ * Master Admin: Sequentially uploads all local team users & loginProofs to Firestore
+ * and returns a concrete summary for UI feedback.
+ */
+export async function syncAllMasterUsersToFirestore(
+  masterUser: User | null | undefined,
+  users: TeamUserAccount[]
+): Promise<{ syncedCount: number; skippedCount: number; failedCount: number; lastError?: string }> {
+  const activeAuthUser = auth.currentUser;
+  if (!activeAuthUser || !isMasterAdminEmail(activeAuthUser.email)) {
+    return {
+      syncedCount: 0,
+      skippedCount: users.length,
+      failedCount: 0,
+      lastError: 'not_google_signed_in',
+    };
+  }
+  let syncedCount = 0;
+  let skippedCount = 0;
+  let failedCount = 0;
+  let lastError: string | undefined;
+
+  for (const u of users) {
+    const cleanId = (u.userId || '').trim().toUpperCase();
+    const hasPassword = Boolean(u.passwordHash || u.tempPassword);
+    if (!cleanId || !hasPassword || (u.accessKey || '').trim().length < 6) {
+      skippedCount += 1;
+      continue;
+    }
+    const res = await syncTeamUserCredentialToFirestoreWithStatus(
+      masterUser || activeAuthUser,
+      u
+    );
+    if (res.ok) {
+      syncedCount += 1;
+    } else {
+      failedCount += 1;
+      lastError = res.reason;
+    }
+  }
+  return { syncedCount, skippedCount, failedCount, lastError };
+}
+
+/**
+ * Master Admin: Real-time subscription to all Team/Guest users stored in Firestore
+ * (/workspaces/master_studio/credentials) so mobile & laptop stay instantly synced.
+ */
+export function subscribeToMasterTeamUsersFromFirestore(
+  masterUser: User,
+  onUsers: (users: TeamUserAccount[]) => void
+): Unsubscribe {
+  if (!auth.currentUser || !isMasterAdminEmail(masterUser.email)) {
+    return () => {};
+  }
+  const colPath = `workspaces/${MASTER_WORKSPACE_ID}/credentials`;
+  const q = query(
+    collection(db, 'workspaces', MASTER_WORKSPACE_ID, 'credentials'),
+    where('workspaceId', '==', MASTER_WORKSPACE_ID),
+    limit(100)
+  );
+  return onSnapshot(
+    q,
+    (snapshot) => {
+      const list: TeamUserAccount[] = [];
+      snapshot.forEach((docSnap) => {
+        const mapped = mapFirestoreDocToTeamUserAccount(docSnap.data());
+        if (mapped.userId) list.push(mapped);
+      });
+      onUsers(list);
+    },
+    (error) => {
+      if (error instanceof Error && error.message.includes('token-service-api')) {
+        return;
+      }
+      handleFirestoreError(error, OperationType.LIST, colPath);
+    }
+  );
+}
+
+/**
+ * Cross-device Team/Guest Login Verifier (zero PII):
+ * Looks up /workspaces/master_studio/loginProofs/{proofId} derived from User ID + Password (+ optional Access Key).
+ * Works from any phone or laptop without requiring Google Sign-In, whether the user enters
+ * User ID + Password + Team Access Key or User ID + Password alone.
+ */
+export async function verifyTeamUserLoginViaFirestore(
+  input: {
+    userId: string;
+    password: string;
+    accessKey?: string;
+    accessKeyAutoFilled?: boolean;
+  },
+  options?: {
+    candidateAccessKeys?: string[];
+    activeWorkspaceKey?: string;
+    revokedAccessKeys?: string[];
+  }
+): Promise<TeamUserAccount | null> {
+  const cleanId = (input.userId || '').trim().toUpperCase();
+  const cleanPwd = (input.password || '').trim();
+  const cleanKey = (input.accessKey || '').trim().toUpperCase();
+  if (!cleanId || !cleanPwd) return null;
+
+  const expectedHash = hashTeamPassword(cleanId, cleanPwd);
+  const revokedSet = new Set(
+    (options?.revokedAccessKeys || [])
+      .map((k) => String(k || '').trim().toUpperCase())
+      .filter(Boolean)
+  );
+  const activeMasterKey = (options?.activeWorkspaceKey || '').trim().toUpperCase();
+  const activeCandidateKeys = Array.from(
+    new Set(
+      [
+        ...(options?.candidateAccessKeys || []),
+        activeMasterKey,
+        'FS-TEAM-2026',
+      ]
+        .map((k) => String(k || '').trim().toUpperCase())
+        .filter((k) => k.length >= 6 && !revokedSet.has(k))
+    )
+  ).slice(0, 8);
+
+  const fetchValidProof = async (
+    targetProofId: string,
+    requiredKey?: string
+  ): Promise<TeamUserAccount | null> => {
+    const proofPath = `workspaces/${MASTER_WORKSPACE_ID}/loginProofs/${targetProofId}`;
+    try {
+      const snap = await getDoc(
+        doc(db, 'workspaces', MASTER_WORKSPACE_ID, 'loginProofs', targetProofId)
+      );
+      if (!snap.exists()) return null;
+      const data = snap.data();
+      if (
+        String(data.userId || '').trim().toUpperCase() !== cleanId ||
+        String(data.passwordHash || '').trim() !== expectedHash
+      ) {
+        return null;
+      }
+      if (
+        requiredKey &&
+        String(data.accessKey || '').trim().toUpperCase() !== requiredKey
+      ) {
+        return null;
+      }
+      return mapFirestoreDocToTeamUserAccount(data);
+    } catch (error) {
+      if (
+        error instanceof Error &&
+        (error.message.includes('token-service-api') ||
+          error.message.includes('Missing or insufficient permissions') ||
+          error.message.includes('offline'))
+      ) {
+        return null;
+      }
+      handleFirestoreError(error, OperationType.GET, proofPath);
+    }
+  };
+
+  // 1. If a Team Access Key was entered, verify exact keyed proof first
+  if (cleanKey.length >= 6) {
+    if (revokedSet.has(cleanKey)) {
+      return null;
+    }
+    const exactProofId = computeTeamLoginProofId(cleanId, expectedHash, cleanKey);
+    const exactMatch = await fetchValidProof(exactProofId, cleanKey);
+    if (exactMatch) return exactMatch;
+
+    // Only fall back to key-independent / workspace-key proofs if the entered key was
+    // auto-filled from stale local cache OR is an authorized active workspace key
+    // (never bypass an explicitly typed invalid/unknown key).
+    const isAuthorizedFallbackKey =
+      Boolean(input.accessKeyAutoFilled) ||
+      cleanKey === activeMasterKey ||
+      activeCandidateKeys.includes(cleanKey);
+
+    if (!isAuthorizedFallbackKey) {
+      return null;
+    }
+  }
+
+  // 2. Try key-independent ID + Password capability proof (1 Firestore read)
+  const pwdProofId = computeTeamPasswordLoginProofId(cleanId, expectedHash);
+  const pwdMatch = await fetchValidProof(pwdProofId);
+  if (pwdMatch) return pwdMatch;
+
+  // 3. Backwards-compatible fallback for accounts synced before lpp_ proofs existed:
+  // check known active workspace access keys in parallel.
+  const remainingKeys = activeCandidateKeys.filter((k) => k !== cleanKey);
+  if (remainingKeys.length === 0) return null;
+
+  const parallelMatches = await Promise.all(
+    remainingKeys.map((k) =>
+      fetchValidProof(computeTeamLoginProofId(cleanId, expectedHash, k), k).catch(
+        () => null
+      )
+    )
+  );
+  return parallelMatches.find((m): m is TeamUserAccount => Boolean(m)) || null;
 }
 
 /**
@@ -887,7 +1326,7 @@ export async function saveTeamUserCredentialToFirestore(
 export async function fetchTeamUserCredentialFromFirestore(
   userId: string
 ): Promise<TeamUserCredentialFirestoreDoc | null> {
-  if (!isFirestoreAuthTokenHealthy() || !auth.currentUser) return null;
+  if (!auth.currentUser) return null;
   const cleanId = userId.trim().toUpperCase();
   if (!cleanId) return null;
   try {
@@ -909,25 +1348,18 @@ export async function updateTeamUserPasswordInFirestore(
   newPlainPassword: string
 ): Promise<void> {
   const cleanId = userId.trim().toUpperCase();
-  if (!cleanId || !isFirestoreAuthTokenHealthy() || !auth.currentUser) return;
+  if (!cleanId || !auth.currentUser) return;
   try {
     const ref = doc(db, 'workspaces', MASTER_WORKSPACE_ID, 'credentials', cleanId);
     const snap = await getDoc(ref);
     if (!snap.exists()) return;
     const existing = snap.data() as TeamUserCredentialFirestoreDoc;
+    const nextHash = hashTeamPassword(cleanId, newPlainPassword);
+    const nowIso = new Date().toISOString();
     await updateDoc(ref, {
-      credentialId: existing.credentialId || existing.userId,
-      userId: existing.userId,
-      workspaceId: existing.workspaceId,
-      displayName: existing.displayName,
-      email: existing.email,
-      role: existing.role,
-      permission: existing.permission,
-      passwordHash: hashTeamPassword(cleanId, newPlainPassword),
-      accessKey: existing.accessKey,
-      status: existing.status,
+      passwordHash: nextHash,
       mustChangePassword: false,
-      createdByUid: existing.createdByUid,
+      updatedAtIso: nowIso,
       updatedAt: serverTimestamp(),
     });
   } catch {
@@ -936,22 +1368,303 @@ export async function updateTeamUserPasswordInFirestore(
 }
 
 /**
- * Master Admin: Deletes a created user credential from Firestore.
+ * Master Admin: Deletes a created user credential and its loginProof from Firestore.
  */
 export async function deleteTeamUserCredentialFromFirestore(
   masterUser: User,
-  userId: string
+  userId: string,
+  previousAccount?: TeamUserAccount
 ): Promise<void> {
   if (!isMasterAdminEmail(masterUser.email)) return;
-  if (!isFirestoreAuthTokenHealthy() || !auth.currentUser) return;
+  if (!auth.currentUser || !isMasterAdminEmail(auth.currentUser.email)) return;
   const cleanId = userId.trim().toUpperCase();
   const credPath = `workspaces/${MASTER_WORKSPACE_ID}/credentials/${cleanId}`;
   try {
-    await deleteDoc(doc(db, 'workspaces', MASTER_WORKSPACE_ID, 'credentials', cleanId));
+    const credRef = doc(db, 'workspaces', MASTER_WORKSPACE_ID, 'credentials', cleanId);
+    const existingSnap = await getDoc(credRef).catch(() => null);
+    const existingData = existingSnap?.exists() ? existingSnap.data() : null;
+
+    await deleteDoc(credRef);
+
+    const hashToClear = previousAccount?.passwordHash || existingData?.passwordHash;
+    const keyToClear = previousAccount?.accessKey || existingData?.accessKey;
+    if (hashToClear && keyToClear) {
+      const oldProofId = computeTeamLoginProofId(
+        cleanId,
+        String(hashToClear),
+        String(keyToClear)
+      );
+      await deleteDoc(
+        doc(db, 'workspaces', MASTER_WORKSPACE_ID, 'loginProofs', oldProofId)
+      ).catch(() => {});
+    }
+    if (hashToClear) {
+      const oldPwdProofId = computeTeamPasswordLoginProofId(
+        cleanId,
+        String(hashToClear)
+      );
+      await deleteDoc(
+        doc(db, 'workspaces', MASTER_WORKSPACE_ID, 'loginProofs', oldPwdProofId)
+      ).catch(() => {});
+    }
   } catch (error) {
     if (error instanceof Error && error.message.includes('token-service-api')) {
       return;
     }
     handleFirestoreError(error, OperationType.DELETE, credPath);
   }
+}
+
+/**
+ * Master Admin: Saves or updates a Master Team Access Key in Firestore (/accessKeys/{keyCode}).
+ */
+export async function saveMasterAccessKeyToFirestore(
+  masterUser: User,
+  keyRecord: MasterAccessKeyRecord
+): Promise<boolean> {
+  if (!auth.currentUser || !isMasterAdminEmail(masterUser.email)) return false;
+  const cleanCode = (keyRecord.keyCode || '').trim().toUpperCase();
+  if (cleanCode.length < 6 || cleanCode.length > 32 || !/^[a-zA-Z0-9_\-]+$/.test(cleanCode)) {
+    return false;
+  }
+  const keyPath = `accessKeys/${cleanCode}`;
+  const cleanProjectIds = Array.from(
+    new Set((keyRecord.projectIds || []).map((id) => String(id || '').trim()).filter(Boolean))
+  ).slice(0, 50);
+  const nowIso = keyRecord.updatedAtIso || new Date().toISOString();
+  const isActive = keyRecord.active !== false && keyRecord.status !== 'revoked';
+  try {
+    const keyRef = doc(db, 'accessKeys', cleanCode);
+    const snap = await getDoc(keyRef);
+    if (!snap.exists()) {
+      await setDoc(keyRef, {
+        keyCode: cleanCode,
+        workspaceId: MASTER_WORKSPACE_ID,
+        ownerId: auth.currentUser.uid,
+        label: (keyRecord.label || cleanCode).trim().slice(0, 120),
+        projectIds: cleanProjectIds,
+        status: isActive ? 'active' : 'revoked',
+        active: isActive,
+        maxMembers: MAX_TEAM_MEMBERS,
+        createdAtIso: (keyRecord.createdAtIso || nowIso).slice(0, 40),
+        updatedAtIso: nowIso.slice(0, 40),
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    } else {
+      await updateDoc(keyRef, {
+        label: (keyRecord.label || cleanCode).trim().slice(0, 120),
+        projectIds: cleanProjectIds,
+        status: isActive ? 'active' : 'revoked',
+        active: isActive,
+        maxMembers: MAX_TEAM_MEMBERS,
+        updatedAtIso: nowIso.slice(0, 40),
+        updatedAt: serverTimestamp(),
+      });
+    }
+    return true;
+  } catch (error) {
+    if (error instanceof Error && error.message.includes('token-service-api')) {
+      return false;
+    }
+    handleFirestoreError(error, OperationType.WRITE, keyPath);
+  }
+}
+
+/**
+ * Master Admin: Deletes a Master Team Access Key from Firestore (/accessKeys/{keyCode}).
+ */
+export async function deleteMasterAccessKeyFromFirestore(
+  masterUser: User,
+  keyCode: string
+): Promise<void> {
+  if (!auth.currentUser || !isMasterAdminEmail(masterUser.email)) return;
+  const cleanCode = (keyCode || '').trim().toUpperCase();
+  if (!cleanCode) return;
+  const keyPath = `accessKeys/${cleanCode}`;
+  try {
+    await deleteDoc(doc(db, 'accessKeys', cleanCode));
+  } catch (error) {
+    if (error instanceof Error && error.message.includes('token-service-api')) {
+      return;
+    }
+    handleFirestoreError(error, OperationType.DELETE, keyPath);
+  }
+}
+
+/**
+ * Master Admin: Real-time subscription to Master Team Access Keys in Firestore (/accessKeys).
+ */
+export function subscribeToMasterAccessKeysFromFirestore(
+  masterUser: User,
+  onKeys: (keys: MasterAccessKeyRecord[]) => void
+): Unsubscribe {
+  if (!auth.currentUser || !isMasterAdminEmail(masterUser.email)) {
+    return () => {};
+  }
+  const colPath = 'accessKeys';
+  const q = query(
+    collection(db, 'accessKeys'),
+    where('ownerId', '==', auth.currentUser.uid),
+    limit(100)
+  );
+  return onSnapshot(
+    q,
+    (snapshot) => {
+      const list: MasterAccessKeyRecord[] = [];
+      snapshot.forEach((docSnap) => {
+        const d = docSnap.data();
+        const code = String(d.keyCode || docSnap.id || '').trim().toUpperCase();
+        if (!code) return;
+        const active = d.active !== false && d.status !== 'revoked';
+        list.push({
+          keyCode: code,
+          label: typeof d.label === 'string' && d.label ? d.label : code,
+          projectIds: Array.isArray(d.projectIds)
+            ? d.projectIds.map((id: unknown) => String(id || '').trim()).filter(Boolean)
+            : [],
+          active,
+          status: active ? 'active' : 'revoked',
+          createdAtIso:
+            typeof d.createdAtIso === 'string' && d.createdAtIso
+              ? d.createdAtIso
+              : new Date().toISOString(),
+          updatedAtIso:
+            typeof d.updatedAtIso === 'string' && d.updatedAtIso
+              ? d.updatedAtIso
+              : undefined,
+        });
+      });
+      onKeys(list);
+    },
+    (error) => {
+      if (error instanceof Error && error.message.includes('token-service-api')) {
+        return;
+      }
+      handleFirestoreError(error, OperationType.LIST, colPath);
+    }
+  );
+}
+
+/**
+ * Master Admin: Saves or updates a Custom 5-Stage Permission Preset in Firestore.
+ */
+export async function savePermissionPresetToFirestore(
+  masterUser: User,
+  preset: CustomPermissionPreset
+): Promise<boolean> {
+  if (!auth.currentUser || !isMasterAdminEmail(masterUser.email)) return false;
+  const cleanId = (preset.id || '').trim().replace(/[^a-zA-Z0-9_\-]/g, '').slice(0, 80);
+  if (!cleanId) return false;
+  const payloadJson = JSON.stringify(preset);
+  if (payloadJson.length > 16000) return false;
+
+  const wsReady = await ensureMasterWorkspaceDocExists(auth.currentUser);
+  if (!wsReady) return false;
+
+  const presetPath = `workspaces/${MASTER_WORKSPACE_ID}/permissionPresets/${cleanId}`;
+  const baseLevel: TeamPermissionLevel =
+    preset.baseLevel === 'view' ||
+    preset.baseLevel === 'comment' ||
+    preset.baseLevel === 'edit' ||
+    preset.baseLevel === 'full'
+      ? preset.baseLevel
+      : 'view';
+  const nowIso = (preset.updatedAtIso || new Date().toISOString()).slice(0, 40);
+  try {
+    const ref = doc(db, 'workspaces', MASTER_WORKSPACE_ID, 'permissionPresets', cleanId);
+    const snap = await getDoc(ref);
+    if (!snap.exists()) {
+      await setDoc(ref, {
+        presetId: cleanId,
+        workspaceId: MASTER_WORKSPACE_ID,
+        name: (preset.name || cleanId).trim().slice(0, 120),
+        description: (preset.description || '').trim().slice(0, 400),
+        baseLevel,
+        payloadJson,
+        updatedAtIso: nowIso,
+        createdByUid: auth.currentUser.uid,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    } else {
+      await updateDoc(ref, {
+        name: (preset.name || cleanId).trim().slice(0, 120),
+        description: (preset.description || '').trim().slice(0, 400),
+        baseLevel,
+        payloadJson,
+        updatedAtIso: nowIso,
+        updatedAt: serverTimestamp(),
+      });
+    }
+    return true;
+  } catch (error) {
+    if (error instanceof Error && error.message.includes('token-service-api')) {
+      return false;
+    }
+    handleFirestoreError(error, OperationType.WRITE, presetPath);
+  }
+}
+
+/**
+ * Master Admin: Deletes a Custom 5-Stage Permission Preset from Firestore.
+ */
+export async function deletePermissionPresetFromFirestore(
+  masterUser: User,
+  presetId: string
+): Promise<void> {
+  if (!auth.currentUser || !isMasterAdminEmail(masterUser.email)) return;
+  const cleanId = (presetId || '').trim().replace(/[^a-zA-Z0-9_\-]/g, '').slice(0, 80);
+  if (!cleanId) return;
+  const presetPath = `workspaces/${MASTER_WORKSPACE_ID}/permissionPresets/${cleanId}`;
+  try {
+    await deleteDoc(doc(db, 'workspaces', MASTER_WORKSPACE_ID, 'permissionPresets', cleanId));
+  } catch (error) {
+    if (error instanceof Error && error.message.includes('token-service-api')) {
+      return;
+    }
+    handleFirestoreError(error, OperationType.DELETE, presetPath);
+  }
+}
+
+/**
+ * Master Admin: Real-time subscription to Custom Permission Presets in Firestore.
+ */
+export function subscribeToPermissionPresetsFromFirestore(
+  masterUser: User,
+  onPresets: (presets: CustomPermissionPreset[]) => void
+): Unsubscribe {
+  if (!auth.currentUser || !isMasterAdminEmail(masterUser.email)) {
+    return () => {};
+  }
+  const colPath = `workspaces/${MASTER_WORKSPACE_ID}/permissionPresets`;
+  const q = query(
+    collection(db, 'workspaces', MASTER_WORKSPACE_ID, 'permissionPresets'),
+    where('workspaceId', '==', MASTER_WORKSPACE_ID),
+    limit(100)
+  );
+  return onSnapshot(
+    q,
+    (snapshot) => {
+      const list: CustomPermissionPreset[] = [];
+      snapshot.forEach((docSnap) => {
+        const d = docSnap.data();
+        if (typeof d.payloadJson === 'string' && d.payloadJson) {
+          try {
+            const parsed = JSON.parse(d.payloadJson) as CustomPermissionPreset;
+            if (parsed && parsed.id) list.push(parsed);
+          } catch {
+            // Skip malformed preset
+          }
+        }
+      });
+      onPresets(list);
+    },
+    (error) => {
+      if (error instanceof Error && error.message.includes('token-service-api')) {
+        return;
+      }
+      handleFirestoreError(error, OperationType.LIST, colPath);
+    }
+  );
 }

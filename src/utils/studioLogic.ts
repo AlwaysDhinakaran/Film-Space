@@ -1896,7 +1896,7 @@ export function buildProjectDataBundle(
 }
 
 export const MASTER_ADMIN_EMAIL = 'info.dhinakaran@gmail.com';
-export const MAX_TEAM_MEMBERS = 10;
+export const MAX_TEAM_MEMBERS = 50;
 
 export const FILM_TEAM_ROLES = [
   'Screenwriter',
@@ -2267,14 +2267,16 @@ export interface ActiveTeamUserSession {
 }
 
 /**
- * Filters studio projects based on the logged-in user's assigned Team Access Key.
- * Master Admin sees all projects. Team Users only see projects linked to their Team Access Key.
+ * Filters studio projects based on the logged-in user's live Team Access Key and explicit
+ * allowedProjectIds. Master Admin sees all projects. Stale/deleted legacy demo project IDs
+ * (`proj-1..proj-4`) that no longer exist in `allProjects` never hide real studio projects.
  */
 export function filterProjectsForUserSession(
   allProjects: Project[],
   session: ActiveTeamUserSession | null,
   isMasterAdmin: boolean,
-  accessKeys: MasterAccessKeyRecord[]
+  accessKeys: MasterAccessKeyRecord[],
+  createdTeamUsers?: TeamUserAccount[]
 ): Project[] {
   if (
     isMasterAdmin ||
@@ -2285,27 +2287,168 @@ export function filterProjectsForUserSession(
     return allProjects;
   }
 
-  const cleanKey = (session.accessKey || '').trim().toUpperCase();
+  const cleanUserId = (session.userId || '').trim().toUpperCase();
+  const liveUser = (createdTeamUsers || []).find(
+    (u) => (u?.userId || '').trim().toUpperCase() === cleanUserId
+  );
+
+  const cleanKey = (liveUser?.accessKey || session.accessKey || '').trim().toUpperCase();
   const matchedKeyRecord = (accessKeys || []).find(
     (k) => (k.keyCode || '').trim().toUpperCase() === cleanKey
   );
 
-  if (matchedKeyRecord) {
-    if (matchedKeyRecord.active === false || matchedKeyRecord.status === 'revoked') {
-      return [];
-    }
-    if (Array.isArray(matchedKeyRecord.projectIds) && matchedKeyRecord.projectIds.length > 0) {
-      const allowedSet = new Set(matchedKeyRecord.projectIds);
-      return allProjects.filter((p) => allowedSet.has(p.id));
-    }
+  if (
+    matchedKeyRecord &&
+    (matchedKeyRecord.active === false || matchedKeyRecord.status === 'revoked')
+  ) {
+    return [];
   }
 
-  if (Array.isArray(session.allowedProjectIds) && session.allowedProjectIds.length > 0) {
-    const allowedSet = new Set(session.allowedProjectIds);
+  const existingProjectIdSet = new Set(
+    (allProjects || []).map((p) => String(p?.id || '').trim()).filter(Boolean)
+  );
+  const demoIdSet = new Set<string>(['proj-1', 'proj-2', 'proj-3', 'proj-4']);
+
+  const normalizeProjectIdList = (ids?: string[]): string[] =>
+    Array.isArray(ids)
+      ? ids.map((id) => String(id || '').trim()).filter(Boolean)
+      : [];
+
+  const rawKeyIds = normalizeProjectIdList(matchedKeyRecord?.projectIds);
+  const rawUserIds = normalizeProjectIdList(
+    liveUser?.allowedProjectIds && liveUser.allowedProjectIds.length > 0
+      ? liveUser.allowedProjectIds
+      : session.allowedProjectIds
+  );
+
+  // Drop dead legacy demo IDs (proj-1..proj-4) that no longer exist in allProjects
+  const effectiveKeyIds = rawKeyIds.filter(
+    (id) => existingProjectIdSet.has(id) || !demoIdSet.has(id)
+  );
+  const effectiveUserIds = rawUserIds.filter(
+    (id) => existingProjectIdSet.has(id) || !demoIdSet.has(id)
+  );
+
+  const combinedAllowedIds = Array.from(
+    new Set([...effectiveKeyIds, ...effectiveUserIds])
+  );
+
+  if (combinedAllowedIds.length > 0) {
+    const allowedSet = new Set(combinedAllowedIds);
     return allProjects.filter((p) => allowedSet.has(p.id));
   }
 
   return allProjects;
+}
+
+/**
+ * Reconciles Master Access Keys and Team Users whenever real projects are created or restored:
+ * - Prunes deleted/non-existent legacy demo IDs (`proj-1..proj-4`) and deleted project IDs.
+ * - Ensures studio-wide active keys (e.g. `FS-TEAM-2026` or keys whose only IDs were pruned
+ *   demo IDs) automatically include the newly created or restored real project IDs.
+ */
+export function reconcileAccessKeysAndUsersWithRealProjects(
+  accessKeys: MasterAccessKeyRecord[],
+  users: TeamUserAccount[],
+  realProjects: Project[],
+  deletedProjectIds: string[] = []
+): {
+  accessKeys: MasterAccessKeyRecord[];
+  users: TeamUserAccount[];
+  keysChanged: boolean;
+  usersChanged: boolean;
+} {
+  const realProjectIds = (realProjects || [])
+    .map((p) => String(p?.id || '').trim())
+    .filter(Boolean);
+  const realIdSet = new Set(realProjectIds);
+  const demoIdSet = new Set<string>(['proj-1', 'proj-2', 'proj-3', 'proj-4']);
+  const deletedSet = new Set(
+    (deletedProjectIds || []).map((id) => String(id || '').trim()).filter(Boolean)
+  );
+  const nowIso = new Date().toISOString();
+
+  let keysChanged = false;
+  const nextKeys = (accessKeys || []).map((k) => {
+    const rawIds = Array.isArray(k.projectIds)
+      ? k.projectIds.map((id) => String(id || '').trim()).filter(Boolean)
+      : [];
+    const hadOnlyLegacyDemoIds =
+      rawIds.length > 0 && rawIds.every((id) => demoIdSet.has(id) && !realIdSet.has(id));
+    const pruned = rawIds.filter(
+      (id) => !deletedSet.has(id) && (!demoIdSet.has(id) || realIdSet.has(id))
+    );
+    const isDefaultStudioKey =
+      String(k.keyCode || '').trim().toUpperCase() === 'FS-TEAM-2026';
+
+    let nextIds = pruned;
+    if (
+      realProjectIds.length > 0 &&
+      k.active !== false &&
+      k.status !== 'revoked' &&
+      (isDefaultStudioKey || hadOnlyLegacyDemoIds)
+    ) {
+      nextIds = Array.from(new Set([...pruned, ...realProjectIds]));
+    }
+
+    if (JSON.stringify(rawIds) !== JSON.stringify(nextIds)) {
+      keysChanged = true;
+      return {
+        ...k,
+        projectIds: nextIds,
+        updatedAtIso: nowIso,
+      };
+    }
+    return k;
+  });
+
+  const keyByCode = new Map<string, MasterAccessKeyRecord>();
+  nextKeys.forEach((k) => {
+    const code = String(k.keyCode || '').trim().toUpperCase();
+    if (code) keyByCode.set(code, k);
+  });
+
+  let usersChanged = false;
+  const nextUsers = (users || []).map((u) => {
+    const rawIds = Array.isArray(u.allowedProjectIds)
+      ? u.allowedProjectIds.map((id) => String(id || '').trim()).filter(Boolean)
+      : [];
+    const hadOnlyLegacyDemoIds =
+      rawIds.length > 0 && rawIds.every((id) => demoIdSet.has(id) && !realIdSet.has(id));
+    const pruned = rawIds.filter(
+      (id) => !deletedSet.has(id) && (!demoIdSet.has(id) || realIdSet.has(id))
+    );
+    const matchedKey = keyByCode.get(String(u.accessKey || '').trim().toUpperCase());
+    const keyIds = Array.isArray(matchedKey?.projectIds) ? matchedKey!.projectIds : [];
+
+    let nextAllowed = pruned;
+    if (
+      realProjectIds.length > 0 &&
+      (hadOnlyLegacyDemoIds ||
+        String(u.accessKey || '').trim().toUpperCase() === 'FS-TEAM-2026')
+    ) {
+      nextAllowed = Array.from(
+        new Set([...pruned, ...(keyIds.length > 0 ? keyIds : realProjectIds)])
+      );
+    }
+
+    if (JSON.stringify(rawIds) !== JSON.stringify(nextAllowed)) {
+      usersChanged = true;
+      return {
+        ...u,
+        allowedProjectIds: nextAllowed,
+        updatedAtIso: nowIso,
+      };
+    }
+    return u;
+  });
+
+  return {
+    accessKeys: nextKeys,
+    users: nextUsers,
+    keysChanged,
+    usersChanged,
+  };
 }
 
 /**
@@ -2329,6 +2472,94 @@ export function hashTeamPassword(userId: string, password: string): string {
   const hex1 = (h1 >>> 0).toString(16).padStart(8, '0');
   const hex2 = (h2 >>> 0).toString(16).padStart(8, '0');
   return `fsh_${hex1}${hex2}`;
+}
+
+/**
+ * Deterministic, unguessable 35-character capability proof ID derived from
+ * (userId + passwordHash + accessKey) for zero-PII single-document login verification
+ * in Firestore (/workspaces/master_studio/loginProofs/{proofId}).
+ */
+export function computeTeamLoginProofId(
+  userId: string,
+  passwordHash: string,
+  accessKey: string
+): string {
+  const cleanId = (userId || '').trim().toUpperCase();
+  const cleanHash = (passwordHash || '').trim();
+  const cleanKey = (accessKey || '').trim().toUpperCase();
+  const mix = (seedStr: string, s1: number, s2: number): string => {
+    let h1 = s1 ^ seedStr.length;
+    let h2 = s2 ^ seedStr.length;
+    for (let i = 0; i < seedStr.length; i++) {
+      const ch = seedStr.charCodeAt(i);
+      h1 = Math.imul(h1 ^ ch, 2654435761);
+      h2 = Math.imul(h2 ^ ch, 1597334677);
+    }
+    h1 =
+      Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^
+      Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+    h2 =
+      Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^
+      Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+    return (
+      (h1 >>> 0).toString(16).padStart(8, '0') +
+      (h2 >>> 0).toString(16).padStart(8, '0')
+    );
+  };
+  const partA = mix(
+    `${cleanId}::${cleanHash}::${cleanKey}::FS_PROOF_A_2026`,
+    0xdeadbeef,
+    0x41c6ce57
+  );
+  const partB = mix(
+    `${cleanKey}::${cleanId}::${cleanHash}::FS_PROOF_B_2026`,
+    0x9e3779b9,
+    0x85ebca6b
+  );
+  return `lp_${partA}${partB}`;
+}
+
+/**
+ * Deterministic, unguessable 36-character capability proof ID derived from
+ * (userId + passwordHash) for zero-PII single-document login verification
+ * when a Team/Guest user signs in with User ID + Password from any device.
+ */
+export function computeTeamPasswordLoginProofId(
+  userId: string,
+  passwordHash: string
+): string {
+  const cleanId = (userId || '').trim().toUpperCase();
+  const cleanHash = (passwordHash || '').trim();
+  const mix = (seedStr: string, s1: number, s2: number): string => {
+    let h1 = s1 ^ seedStr.length;
+    let h2 = s2 ^ seedStr.length;
+    for (let i = 0; i < seedStr.length; i++) {
+      const ch = seedStr.charCodeAt(i);
+      h1 = Math.imul(h1 ^ ch, 2654435761);
+      h2 = Math.imul(h2 ^ ch, 1597334677);
+    }
+    h1 =
+      Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^
+      Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+    h2 =
+      Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^
+      Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+    return (
+      (h1 >>> 0).toString(16).padStart(8, '0') +
+      (h2 >>> 0).toString(16).padStart(8, '0')
+    );
+  };
+  const partA = mix(
+    `${cleanId}::${cleanHash}::FS_PWD_PROOF_A_2026`,
+    0xcafebabe,
+    0x517cc1b7
+  );
+  const partB = mix(
+    `${cleanHash}::${cleanId}::FS_PWD_PROOF_B_2026`,
+    0x27d4eb2d,
+    0x165667b1
+  );
+  return `lpp_${partA}${partB}`;
 }
 
 /**
@@ -3239,6 +3470,72 @@ export function authenticateTeamUserLogin(
     user: matchedUser,
     session,
   };
+}
+
+/**
+ * Timestamp-safe authoritative merge between a local/server cached TeamUserAccount
+ * and a live Firestore cloud TeamUserAccount during login verification.
+ *
+ * Guarantees:
+ * - A newer cloud suspension, expiry, or role update ALWAYS overrides a stale local active cache.
+ * - A newer cloud reactivation ALWAYS overrides a stale local suspended cache.
+ * - A newer local suspension or expiry (e.g., saved right before cloud sync finishes) is NEVER
+ *   overwritten by an older active cloud record.
+ * - On an exact timestamp tie, fails safe toward suspended/expired, otherwise prefers cloud.
+ */
+export function resolveAuthoritativeLoginUserAccount(
+  localUser: TeamUserAccount | null | undefined,
+  cloudUser: TeamUserAccount | null | undefined,
+  nowMs: number = Date.now()
+): { account: TeamUserAccount | null; source: 'cloud' | 'local' | 'none' } {
+  if (!localUser && !cloudUser) {
+    return { account: null, source: 'none' };
+  }
+  if (!localUser && cloudUser) {
+    return { account: cloudUser, source: 'cloud' };
+  }
+  if (localUser && !cloudUser) {
+    return { account: localUser, source: 'local' };
+  }
+
+  const local = localUser as TeamUserAccount;
+  const cloud = cloudUser as TeamUserAccount;
+  const parseTs = (u: TeamUserAccount): number => {
+    const raw = (u.updatedAtIso || u.createdAtIso || '').trim();
+    const parsed = raw ? Date.parse(raw) : NaN;
+    return Number.isFinite(parsed) ? parsed : 0;
+  };
+
+  const localTs = parseTs(local);
+  const cloudTs = parseTs(cloud);
+
+  if (cloudTs > localTs) {
+    return { account: cloud, source: 'cloud' };
+  }
+  if (localTs > cloudTs) {
+    return { account: local, source: 'local' };
+  }
+
+  // Exact timestamp tie: fail-safe security preference
+  const localSuspended = local.status === 'suspended';
+  const cloudSuspended = cloud.status === 'suspended';
+  if (cloudSuspended && !localSuspended) {
+    return { account: cloud, source: 'cloud' };
+  }
+  if (localSuspended && !cloudSuspended) {
+    return { account: local, source: 'local' };
+  }
+
+  const localExpired = isGuestUserExpired(local, nowMs);
+  const cloudExpired = isGuestUserExpired(cloud, nowMs);
+  if (cloudExpired && !localExpired) {
+    return { account: cloud, source: 'cloud' };
+  }
+  if (localExpired && !cloudExpired) {
+    return { account: local, source: 'local' };
+  }
+
+  return { account: cloud, source: 'cloud' };
 }
 
 export type WorkspaceActionType =
@@ -19554,6 +19851,7 @@ export function mergeSyncedTeamUsers(
   users: TeamUserAccount[];
   deletedUserIds: string[];
   missingOnServer: TeamUserAccount[];
+  healedForServer?: TeamUserAccount[];
 } {
   const isMaster = Boolean(options?.isMasterAdmin);
   const cleanDeleted = Array.from(
@@ -19565,20 +19863,53 @@ export function mergeSyncedTeamUsers(
   );
   const deletedSet = new Set(cleanDeleted);
 
+  const localById = new Map<string, TeamUserAccount>();
+  (localUsers || []).forEach((u) => {
+    if (u && u.userId) {
+      localById.set(u.userId.trim().toUpperCase(), u);
+    }
+  });
+
+  const preserveAuthCredentials = (
+    primary: TeamUserAccount,
+    fallback?: TeamUserAccount
+  ): { user: TeamUserAccount; healed: boolean } => {
+    if (!fallback) return { user: primary, healed: false };
+    const missingHash = !primary.passwordHash && Boolean(fallback.passwordHash);
+    const missingTemp = !primary.tempPassword && Boolean(fallback.tempPassword);
+    if (!missingHash && !missingTemp) {
+      return { user: primary, healed: false };
+    }
+    return {
+      user: {
+        ...primary,
+        passwordHash: primary.passwordHash || fallback.passwordHash,
+        tempPassword: primary.tempPassword || fallback.tempPassword,
+      },
+      healed: true,
+    };
+  };
+
   const validServerUsers = (serverUsers || []).filter(
     (u) => u && u.userId && !deletedSet.has(u.userId.trim().toUpperCase())
   );
+  const healedForServer: TeamUserAccount[] = [];
 
-  // Non-Master devices treat non-empty server roster as authoritative so stale localStorage cache never ghosts old users
+  // Non-Master devices treat non-empty server roster as authoritative so stale localStorage cache never ghosts old users,
+  // while still preserving passwordHash/tempPassword if the server copy lost them.
   if (!isMaster && validServerUsers.length > 0) {
     const dedupedServer = new Map<string, TeamUserAccount>();
     validServerUsers.forEach((u) => {
-      dedupedServer.set(u.userId.trim().toUpperCase(), u);
+      const key = u.userId.trim().toUpperCase();
+      const { user: preserved, healed } = preserveAuthCredentials(u, localById.get(key));
+      dedupedServer.set(key, preserved);
+      if (healed) healedForServer.push(preserved);
     });
     return {
       users: Array.from(dedupedServer.values()),
       deletedUserIds: cleanDeleted,
       missingOnServer: [],
+      healedForServer,
     };
   }
 
@@ -19587,7 +19918,9 @@ export function mergeSyncedTeamUsers(
   validServerUsers.forEach((u) => {
     const key = u.userId.trim().toUpperCase();
     serverIdSet.add(key);
-    byId.set(key, u);
+    const { user: preserved, healed } = preserveAuthCredentials(u, localById.get(key));
+    byId.set(key, preserved);
+    if (healed) healedForServer.push(preserved);
   });
 
   (localUsers || []).forEach((u) => {
@@ -19605,7 +19938,8 @@ export function mergeSyncedTeamUsers(
       existing.updatedAtIso &&
       u.updatedAtIso > existing.updatedAtIso
     ) {
-      byId.set(key, u);
+      const { user: preserved } = preserveAuthCredentials(u, existing);
+      byId.set(key, preserved);
     }
   });
 
@@ -19618,5 +19952,118 @@ export function mergeSyncedTeamUsers(
     users: merged,
     deletedUserIds: cleanDeleted,
     missingOnServer,
+    healedForServer,
   };
 }
+
+/**
+ * Pure cross-device reconciliation between a Master device's local user roster
+ * and live Firestore `/workspaces/master_studio/credentials` documents.
+ *
+ * Guarantees:
+ * 1. Live Firestore users are NEVER silently hidden by stale local `deletedUserIds`
+ *    (so deleting FS-USR-01 on Desktop and recreating FS-USR-01 on Mobile works).
+ *    Only IDs inside `recentlyDeletedIds` (active in-flight deleteDoc grace window) are suppressed.
+ * 2. Both local-only users AND local users with a newer `updatedAtIso` (or changed credentials/key)
+ *    are returned in `toUploadToCloud` so sequential sync pushes every update to Firestore.
+ * 3. Preserves local `tempPassword` only when `passwordHash` still matches the cloud copy.
+ */
+export function reconcileFirestoreMasterTeamUsers(
+  localUsers: TeamUserAccount[],
+  cloudUsers: TeamUserAccount[],
+  options?: {
+    localDeletedIds?: string[];
+    recentlyDeletedIds?: string[];
+  }
+): {
+  users: TeamUserAccount[];
+  toUploadToCloud: TeamUserAccount[];
+  revivedUserIds: string[];
+  activeCloudIds: string[];
+} {
+  const recentDelSet = new Set(
+    (options?.recentlyDeletedIds || [])
+      .map((id) => String(id || '').trim().toUpperCase())
+      .filter(Boolean)
+  );
+  const localDelSet = new Set(
+    (options?.localDeletedIds || [])
+      .map((id) => String(id || '').trim().toUpperCase())
+      .filter(Boolean)
+  );
+
+  const localById = new Map<string, TeamUserAccount>();
+  (localUsers || []).forEach((u) => {
+    if (!u || !u.userId) return;
+    const key = u.userId.trim().toUpperCase();
+    if (key) localById.set(key, u);
+  });
+
+  const cloudById = new Map<string, TeamUserAccount>();
+  (cloudUsers || []).forEach((u) => {
+    if (!u || !u.userId) return;
+    const key = u.userId.trim().toUpperCase();
+    if (!key || recentDelSet.has(key)) return;
+    cloudById.set(key, u);
+  });
+
+  const revivedUserIds: string[] = [];
+  const mergedById = new Map<string, TeamUserAccount>();
+  const toUploadToCloud: TeamUserAccount[] = [];
+
+  // 1. Process every live Firestore user first (authoritative existence in Cloud)
+  cloudById.forEach((cloudUser, key) => {
+    if (localDelSet.has(key)) {
+      revivedUserIds.push(key);
+    }
+    const localUser = localById.get(key);
+    if (!localUser) {
+      mergedById.set(key, cloudUser);
+      return;
+    }
+
+    const localUpdated = String(localUser.updatedAtIso || '');
+    const cloudUpdated = String(cloudUser.updatedAtIso || '');
+    const localIsStrictlyNewer = Boolean(localUpdated && (!cloudUpdated || localUpdated > cloudUpdated));
+
+    if (localIsStrictlyNewer && !localDelSet.has(key)) {
+      const mergedUser: TeamUserAccount = {
+        ...localUser,
+        passwordHash: localUser.passwordHash || cloudUser.passwordHash,
+      };
+      mergedById.set(key, mergedUser);
+      if (mergedUser.passwordHash && (mergedUser.accessKey || '').trim().length >= 6) {
+        toUploadToCloud.push(mergedUser);
+      }
+      return;
+    }
+
+    // Cloud copy wins; preserve local tempPassword ONLY if passwordHash still matches cloud
+    const sameHash =
+      Boolean(localUser.passwordHash) &&
+      localUser.passwordHash === cloudUser.passwordHash;
+    mergedById.set(key, {
+      ...cloudUser,
+      tempPassword: sameHash ? localUser.tempPassword || '' : cloudUser.tempPassword || '',
+    });
+  });
+
+  // 2. Include local-only users not yet in Firestore (unless deleted locally) and queue them for upload
+  localById.forEach((localUser, key) => {
+    if (mergedById.has(key)) return;
+    if (recentDelSet.has(key) || localDelSet.has(key)) return;
+    mergedById.set(key, localUser);
+    const hasAuth = Boolean(localUser.passwordHash || localUser.tempPassword);
+    if (hasAuth && (localUser.accessKey || '').trim().length >= 6) {
+      toUploadToCloud.push(localUser);
+    }
+  });
+
+  return {
+    users: Array.from(mergedById.values()),
+    toUploadToCloud,
+    revivedUserIds,
+    activeCloudIds: Array.from(cloudById.keys()),
+  };
+}
+

@@ -650,5 +650,527 @@
     "activitiesScope": "own",
     "maskContactPii": false,
     "updatedAtIso": "2026-12-04T10:15:30.587Z"
+  },
+  {
+    "id": "perm-custom-1797246936573",
+    "name": "QA Restricted DOP",
+    "description": "View-only Screenplays, Edit Shot Lists, View Storyboards/Contacts/Media, NO Breakdown/Shoot/Docs/Lookbooks",
+    "baseLevel": "edit",
+    "capabilities": {
+      "canView": true,
+      "canCreate": true,
+      "canEdit": true,
+      "canDelete": false,
+      "canLockUnlock": false,
+      "canExport": false,
+      "canShareToChat": false,
+      "canCopyClipboard": false
+    },
+    "allowedStages": [
+      "write",
+      "visualize",
+      "plan"
+    ],
+    "stageAccess": {
+      "write": "view",
+      "breakdown": "hidden",
+      "visualize": "edit",
+      "plan": "view",
+      "shoot": "hidden"
+    },
+    "shootSubTabAccess": {
+      "call_sheets": "hidden",
+      "locations": "hidden",
+      "onset_log": "hidden",
+      "dpr": "hidden"
+    },
+    "subModuleMatrix": {
+      "modules": {
+        "write_screenplays": {
+          "view": true,
+          "create": false,
+          "edit": false,
+          "deleteTemp": false,
+          "duplicate": false,
+          "deletePerm": false,
+          "lockUnlock": false,
+          "import": false,
+          "export": false,
+          "clipboardCopy": false
+        },
+        "write_docs": {
+          "view": false,
+          "create": false,
+          "edit": false,
+          "deleteTemp": false,
+          "duplicate": false,
+          "deletePerm": false,
+          "lockUnlock": false,
+          "import": false,
+          "export": false,
+          "clipboardCopy": false
+        },
+        "breakdown_script_breakdowns": {
+          "view": false,
+          "create": false,
+          "edit": false,
+          "deleteTemp": false,
+          "duplicate": false,
+          "deletePerm": false,
+          "lockUnlock": false,
+          "import": false,
+          "export": false,
+          "clipboardCopy": false
+        },
+        "breakdown_stripboards": {
+          "view": false,
+          "create": false,
+          "edit": false,
+          "deleteTemp": false,
+          "duplicate": false,
+          "deletePerm": false,
+          "lockUnlock": false,
+          "import": false,
+          "export": false,
+          "clipboardCopy": false
+        },
+        "breakdown_reports": {
+          "view": false,
+          "create": false,
+          "edit": false,
+          "deleteTemp": false,
+          "duplicate": false,
+          "deletePerm": false,
+          "lockUnlock": false,
+          "import": false,
+          "export": false,
+          "clipboardCopy": false
+        },
+        "breakdown_sides": {
+          "view": false,
+          "create": false,
+          "edit": false,
+          "deleteTemp": false,
+          "duplicate": false,
+          "deletePerm": false,
+          "lockUnlock": false,
+          "import": false,
+          "export": false,
+          "clipboardCopy": false
+        },
+        "breakdown_elements": {
+          "view": false,
+          "create": false,
+          "edit": false,
+          "deleteTemp": false,
+          "duplicate": false,
+          "deletePerm": false,
+          "lockUnlock": false,
+          "import": false,
+          "export": false,
+          "clipboardCopy": false
+        },
+        "visualize_shot_lists": {
+          "view": true,
+          "create": true,
+          "edit": true,
+          "deleteTemp": false,
+          "duplicate": false,
+          "deletePerm": false,
+          "lockUnlock": false,
+          "import": false,
+          "export": false,
+          "clipboardCopy": false
+        },
+        "visualize_storyboards": {
+          "view": true,
+          "create": false,
+          "edit": false,
+          "deleteTemp": false,
+          "duplicate": false,
+          "deletePerm": false,
+          "lockUnlock": false,
+          "import": false,
+          "export": false,
+          "clipboardCopy": false
+        },
+        "visualize_lookbooks": {
+          "view": false,
+          "create": false,
+          "edit": false,
+          "deleteTemp": false,
+          "duplicate": false,
+          "deletePerm": false,
+          "lockUnlock": false,
+          "import": false,
+          "export": false,
+          "clipboardCopy": false
+        },
+        "plan_contacts": {
+          "view": true,
+          "create": false,
+          "edit": false,
+          "deleteTemp": false,
+          "duplicate": false,
+          "deletePerm": false,
+          "lockUnlock": false,
+          "import": false,
+          "export": false,
+          "clipboardCopy": false
+        },
+        "plan_tasks": {
+          "view": false,
+          "create": false,
+          "edit": false,
+          "deleteTemp": false,
+          "duplicate": false,
+          "deletePerm": false,
+          "lockUnlock": false,
+          "import": false,
+          "export": false,
+          "clipboardCopy": false
+        },
+        "plan_calendars": {
+          "view": false,
+          "create": false,
+          "edit": false,
+          "deleteTemp": false,
+          "duplicate": false,
+          "deletePerm": false,
+          "lockUnlock": false,
+          "import": false,
+          "export": false,
+          "clipboardCopy": false
+        },
+        "shoot_call_sheets": {
+          "view": false,
+          "create": false,
+          "edit": false,
+          "deleteTemp": false,
+          "duplicate": false,
+          "deletePerm": false,
+          "lockUnlock": false,
+          "import": false,
+          "export": false,
+          "clipboardCopy": false
+        },
+        "shoot_locations": {
+          "view": false,
+          "create": false,
+          "edit": false,
+          "deleteTemp": false,
+          "duplicate": false,
+          "deletePerm": false,
+          "lockUnlock": false,
+          "import": false,
+          "export": false,
+          "clipboardCopy": false
+        },
+        "shoot_onset_log": {
+          "view": false,
+          "create": false,
+          "edit": false,
+          "deleteTemp": false,
+          "duplicate": false,
+          "deletePerm": false,
+          "lockUnlock": false,
+          "import": false,
+          "export": false,
+          "clipboardCopy": false
+        },
+        "shoot_dpr": {
+          "view": false,
+          "create": false,
+          "edit": false,
+          "deleteTemp": false,
+          "duplicate": false,
+          "deletePerm": false,
+          "lockUnlock": false,
+          "import": false,
+          "export": false,
+          "clipboardCopy": false
+        }
+      },
+      "mediaLibrary": {
+        "noAccess": false,
+        "view": true,
+        "upload": false,
+        "download": false,
+        "deleteTemp": false,
+        "deletePerm": false
+      },
+      "chats": {
+        "access": false,
+        "clipboardCopy": false
+      }
+    },
+    "chatAccess": "hidden",
+    "allowChatDms": false,
+    "allowChatMediaPolls": false,
+    "allowChatAnnouncements": false,
+    "activitiesScope": "own",
+    "maskContactPii": false,
+    "updatedAtIso": "2026-12-14T11:15:36.574Z"
+  },
+  {
+    "id": "perm-custom-1797248222565",
+    "name": "QA Restricted DOP",
+    "description": "Custom 5-stage role · 4 sub-modules, Media Library",
+    "baseLevel": "edit",
+    "capabilities": {
+      "canView": true,
+      "canCreate": true,
+      "canEdit": true,
+      "canDelete": false,
+      "canLockUnlock": false,
+      "canExport": false,
+      "canShareToChat": false,
+      "canCopyClipboard": false
+    },
+    "allowedStages": [
+      "write",
+      "visualize",
+      "plan"
+    ],
+    "stageAccess": {
+      "write": "view",
+      "breakdown": "hidden",
+      "visualize": "edit",
+      "plan": "view",
+      "shoot": "hidden"
+    },
+    "shootSubTabAccess": {
+      "call_sheets": "hidden",
+      "locations": "hidden",
+      "onset_log": "hidden",
+      "dpr": "hidden"
+    },
+    "subModuleMatrix": {
+      "modules": {
+        "write_screenplays": {
+          "view": true,
+          "create": false,
+          "edit": false,
+          "deleteTemp": false,
+          "duplicate": false,
+          "deletePerm": false,
+          "lockUnlock": false,
+          "import": false,
+          "export": false,
+          "clipboardCopy": false
+        },
+        "write_docs": {
+          "view": false,
+          "create": false,
+          "edit": false,
+          "deleteTemp": false,
+          "duplicate": false,
+          "deletePerm": false,
+          "lockUnlock": false,
+          "import": false,
+          "export": false,
+          "clipboardCopy": false
+        },
+        "breakdown_script_breakdowns": {
+          "view": false,
+          "create": false,
+          "edit": false,
+          "deleteTemp": false,
+          "duplicate": false,
+          "deletePerm": false,
+          "lockUnlock": false,
+          "import": false,
+          "export": false,
+          "clipboardCopy": false
+        },
+        "breakdown_stripboards": {
+          "view": false,
+          "create": false,
+          "edit": false,
+          "deleteTemp": false,
+          "duplicate": false,
+          "deletePerm": false,
+          "lockUnlock": false,
+          "import": false,
+          "export": false,
+          "clipboardCopy": false
+        },
+        "breakdown_reports": {
+          "view": false,
+          "create": false,
+          "edit": false,
+          "deleteTemp": false,
+          "duplicate": false,
+          "deletePerm": false,
+          "lockUnlock": false,
+          "import": false,
+          "export": false,
+          "clipboardCopy": false
+        },
+        "breakdown_sides": {
+          "view": false,
+          "create": false,
+          "edit": false,
+          "deleteTemp": false,
+          "duplicate": false,
+          "deletePerm": false,
+          "lockUnlock": false,
+          "import": false,
+          "export": false,
+          "clipboardCopy": false
+        },
+        "breakdown_elements": {
+          "view": false,
+          "create": false,
+          "edit": false,
+          "deleteTemp": false,
+          "duplicate": false,
+          "deletePerm": false,
+          "lockUnlock": false,
+          "import": false,
+          "export": false,
+          "clipboardCopy": false
+        },
+        "visualize_shot_lists": {
+          "view": true,
+          "create": true,
+          "edit": true,
+          "deleteTemp": false,
+          "duplicate": false,
+          "deletePerm": false,
+          "lockUnlock": false,
+          "import": false,
+          "export": false,
+          "clipboardCopy": false
+        },
+        "visualize_storyboards": {
+          "view": true,
+          "create": false,
+          "edit": false,
+          "deleteTemp": false,
+          "duplicate": false,
+          "deletePerm": false,
+          "lockUnlock": false,
+          "import": false,
+          "export": false,
+          "clipboardCopy": false
+        },
+        "visualize_lookbooks": {
+          "view": false,
+          "create": false,
+          "edit": false,
+          "deleteTemp": false,
+          "duplicate": false,
+          "deletePerm": false,
+          "lockUnlock": false,
+          "import": false,
+          "export": false,
+          "clipboardCopy": false
+        },
+        "plan_contacts": {
+          "view": true,
+          "create": false,
+          "edit": false,
+          "deleteTemp": false,
+          "duplicate": false,
+          "deletePerm": false,
+          "lockUnlock": false,
+          "import": false,
+          "export": false,
+          "clipboardCopy": false
+        },
+        "plan_tasks": {
+          "view": false,
+          "create": false,
+          "edit": false,
+          "deleteTemp": false,
+          "duplicate": false,
+          "deletePerm": false,
+          "lockUnlock": false,
+          "import": false,
+          "export": false,
+          "clipboardCopy": false
+        },
+        "plan_calendars": {
+          "view": false,
+          "create": false,
+          "edit": false,
+          "deleteTemp": false,
+          "duplicate": false,
+          "deletePerm": false,
+          "lockUnlock": false,
+          "import": false,
+          "export": false,
+          "clipboardCopy": false
+        },
+        "shoot_call_sheets": {
+          "view": false,
+          "create": false,
+          "edit": false,
+          "deleteTemp": false,
+          "duplicate": false,
+          "deletePerm": false,
+          "lockUnlock": false,
+          "import": false,
+          "export": false,
+          "clipboardCopy": false
+        },
+        "shoot_locations": {
+          "view": false,
+          "create": false,
+          "edit": false,
+          "deleteTemp": false,
+          "duplicate": false,
+          "deletePerm": false,
+          "lockUnlock": false,
+          "import": false,
+          "export": false,
+          "clipboardCopy": false
+        },
+        "shoot_onset_log": {
+          "view": false,
+          "create": false,
+          "edit": false,
+          "deleteTemp": false,
+          "duplicate": false,
+          "deletePerm": false,
+          "lockUnlock": false,
+          "import": false,
+          "export": false,
+          "clipboardCopy": false
+        },
+        "shoot_dpr": {
+          "view": false,
+          "create": false,
+          "edit": false,
+          "deleteTemp": false,
+          "duplicate": false,
+          "deletePerm": false,
+          "lockUnlock": false,
+          "import": false,
+          "export": false,
+          "clipboardCopy": false
+        }
+      },
+      "mediaLibrary": {
+        "noAccess": false,
+        "view": true,
+        "upload": false,
+        "download": false,
+        "deleteTemp": false,
+        "deletePerm": false
+      },
+      "chats": {
+        "access": false,
+        "clipboardCopy": false
+      }
+    },
+    "chatAccess": "hidden",
+    "allowChatDms": false,
+    "allowChatMediaPolls": false,
+    "allowChatAnnouncements": false,
+    "activitiesScope": "own",
+    "maskContactPii": false,
+    "updatedAtIso": "2026-12-14T11:37:02.565Z"
   }
 ]

@@ -86,8 +86,8 @@ service cloud.firestore {
         data.defaultMargin is string && data.defaultMargin.size() <= 16 && (data.defaultMargin == 'normal' || data.defaultMargin == 'narrow') &&
         data.draftEdgeShadow is bool &&
         data.activeAccessKey is string && data.activeAccessKey.size() >= 6 && data.activeAccessKey.size() <= 32 && data.activeAccessKey.matches('^[a-zA-Z0-9_\\-]+$') &&
-        data.memberCount is int && data.memberCount >= 1 && data.memberCount <= 10 &&
-        data.memberSummaries is list && data.memberSummaries.size() >= 1 && data.memberSummaries.size() <= 10 && data.memberSummaries[0] is map &&
+        data.memberCount is int && data.memberCount >= 1 && data.memberCount <= 50 &&
+        data.memberSummaries is list && data.memberSummaries.size() >= 1 && data.memberSummaries.size() <= 50 && data.memberSummaries[0] is map &&
         data.projects is list && data.projects.size() <= 50 && (data.projects.size() == 0 || data.projects[0] is map) &&
         data.screenplays is list && data.screenplays.size() <= 100 && (data.screenplays.size() == 0 || data.screenplays[0] is map) &&
         data.tasks is list && data.tasks.size() <= 200 && (data.tasks.size() == 0 || data.tasks[0] is map) &&
@@ -146,16 +146,26 @@ service cloud.firestore {
           'keyCode',
           'workspaceId',
           'ownerId',
+          'label',
+          'projectIds',
+          'status',
           'active',
           'maxMembers',
+          'createdAtIso',
+          'updatedAtIso',
           'createdAt',
           'updatedAt'
         ]) &&
         data.keyCode is string && data.keyCode.size() >= 6 && data.keyCode.size() <= 32 && data.keyCode.matches('^[a-zA-Z0-9_\\-]+$') &&
         data.workspaceId is string && data.workspaceId.size() >= 1 && data.workspaceId.size() <= 64 && data.workspaceId.matches('^[a-zA-Z0-9_\\-]+$') &&
         data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 && data.ownerId.matches('^[a-zA-Z0-9_\\-]+$') && data.ownerId == request.auth.uid &&
+        (!('label' in data) || (data.label is string && data.label.size() >= 1 && data.label.size() <= 120)) &&
+        (!('projectIds' in data) || (data.projectIds is list && data.projectIds.size() <= 50 && (data.projectIds.size() == 0 || data.projectIds[0] is string))) &&
+        (!('status' in data) || (data.status is string && data.status.size() <= 16 && (data.status == 'active' || data.status == 'revoked'))) &&
         data.active is bool &&
-        data.maxMembers is int && data.maxMembers >= 1 && data.maxMembers <= 10 &&
+        data.maxMembers is int && data.maxMembers >= 1 && data.maxMembers <= 50 &&
+        (!('createdAtIso' in data) || (data.createdAtIso is string && data.createdAtIso.size() <= 40)) &&
+        (!('updatedAtIso' in data) || (data.updatedAtIso is string && data.updatedAtIso.size() <= 40)) &&
         data.createdAt is timestamp &&
         data.updatedAt is timestamp;
     }
@@ -185,6 +195,11 @@ service cloud.firestore {
           'email',
           'role',
           'permission',
+          'accountType',
+          'expiresAtIso',
+          'groupId',
+          'groupName',
+          'allowedProjectIds',
           'permissionPresetId',
           'permissionPresetName',
           'assignedPresetSnapshotJson',
@@ -193,6 +208,8 @@ service cloud.firestore {
           'accessKey',
           'status',
           'createdByUid',
+          'createdAtIso',
+          'updatedAtIso',
           'createdAt',
           'updatedAt'
         ]) &&
@@ -203,6 +220,11 @@ service cloud.firestore {
         data.email is string && data.email.size() >= 3 && data.email.size() <= 120 &&
         data.role is string && data.role.size() >= 1 && data.role.size() <= 60 && data.role != 'Master Admin' &&
         data.permission is string && data.permission.size() <= 16 && (data.permission == 'view' || data.permission == 'comment' || data.permission == 'edit' || data.permission == 'full') &&
+        (!('accountType' in data) || (data.accountType is string && data.accountType.size() <= 16 && (data.accountType == 'team' || data.accountType == 'guest'))) &&
+        (!('expiresAtIso' in data) || (data.expiresAtIso is string && data.expiresAtIso.size() <= 40)) &&
+        (!('groupId' in data) || (data.groupId is string && data.groupId.size() <= 80)) &&
+        (!('groupName' in data) || (data.groupName is string && data.groupName.size() <= 120)) &&
+        (!('allowedProjectIds' in data) || (data.allowedProjectIds is list && data.allowedProjectIds.size() <= 50 && (data.allowedProjectIds.size() == 0 || data.allowedProjectIds[0] is string))) &&
         (!('permissionPresetId' in data) || (data.permissionPresetId is string && data.permissionPresetId.size() >= 1 && data.permissionPresetId.size() <= 80 && data.permissionPresetId.matches('^[a-zA-Z0-9_\\-]+$'))) &&
         (!('permissionPresetName' in data) || (data.permissionPresetName is string && data.permissionPresetName.size() >= 1 && data.permissionPresetName.size() <= 120)) &&
         (!('assignedPresetSnapshotJson' in data) || (data.assignedPresetSnapshotJson is string && data.assignedPresetSnapshotJson.size() <= 12000)) &&
@@ -210,6 +232,109 @@ service cloud.firestore {
         data.mustChangePassword is bool &&
         data.accessKey is string && data.accessKey.size() >= 6 && data.accessKey.size() <= 32 && data.accessKey.matches('^[a-zA-Z0-9_\\-]+$') &&
         data.status is string && data.status.size() <= 16 && (data.status == 'active' || data.status == 'suspended') &&
+        data.createdByUid is string && data.createdByUid.size() >= 1 && data.createdByUid.size() <= 128 && data.createdByUid.matches('^[a-zA-Z0-9_\\-]+$') &&
+        (!('createdAtIso' in data) || (data.createdAtIso is string && data.createdAtIso.size() <= 40)) &&
+        (!('updatedAtIso' in data) || (data.updatedAtIso is string && data.updatedAtIso.size() <= 40)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidTeamLoginProof(data) {
+      return data.keys().hasAll([
+          'proofId',
+          'workspaceId',
+          'userId',
+          'displayName',
+          'role',
+          'permission',
+          'passwordHash',
+          'mustChangePassword',
+          'accessKey',
+          'status',
+          'createdByUid',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'proofId',
+          'workspaceId',
+          'userId',
+          'displayName',
+          'role',
+          'permission',
+          'accountType',
+          'expiresAtIso',
+          'groupId',
+          'groupName',
+          'allowedProjectIds',
+          'permissionPresetId',
+          'permissionPresetName',
+          'assignedPresetSnapshotJson',
+          'passwordHash',
+          'mustChangePassword',
+          'accessKey',
+          'status',
+          'createdByUid',
+          'createdAtIso',
+          'updatedAtIso',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.proofId is string && data.proofId.size() >= 24 && data.proofId.size() <= 96 && data.proofId.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.workspaceId is string && data.workspaceId.size() >= 1 && data.workspaceId.size() <= 64 && data.workspaceId.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.userId is string && data.userId.size() >= 3 && data.userId.size() <= 64 && data.userId.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+        data.role is string && data.role.size() >= 1 && data.role.size() <= 60 && data.role != 'Master Admin' &&
+        data.permission is string && data.permission.size() <= 16 && (data.permission == 'view' || data.permission == 'comment' || data.permission == 'edit' || data.permission == 'full') &&
+        (!('accountType' in data) || (data.accountType is string && data.accountType.size() <= 16 && (data.accountType == 'team' || data.accountType == 'guest'))) &&
+        (!('expiresAtIso' in data) || (data.expiresAtIso is string && data.expiresAtIso.size() <= 40)) &&
+        (!('groupId' in data) || (data.groupId is string && data.groupId.size() <= 80)) &&
+        (!('groupName' in data) || (data.groupName is string && data.groupName.size() <= 120)) &&
+        (!('allowedProjectIds' in data) || (data.allowedProjectIds is list && data.allowedProjectIds.size() <= 50 && (data.allowedProjectIds.size() == 0 || data.allowedProjectIds[0] is string))) &&
+        (!('permissionPresetId' in data) || (data.permissionPresetId is string && data.permissionPresetId.size() >= 1 && data.permissionPresetId.size() <= 80 && data.permissionPresetId.matches('^[a-zA-Z0-9_\\-]+$'))) &&
+        (!('permissionPresetName' in data) || (data.permissionPresetName is string && data.permissionPresetName.size() >= 1 && data.permissionPresetName.size() <= 120)) &&
+        (!('assignedPresetSnapshotJson' in data) || (data.assignedPresetSnapshotJson is string && data.assignedPresetSnapshotJson.size() <= 12000)) &&
+        data.passwordHash is string && data.passwordHash.size() >= 4 && data.passwordHash.size() <= 128 &&
+        data.mustChangePassword is bool &&
+        data.accessKey is string && data.accessKey.size() >= 6 && data.accessKey.size() <= 32 && data.accessKey.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.status is string && data.status.size() <= 16 && (data.status == 'active' || data.status == 'suspended') &&
+        data.createdByUid is string && data.createdByUid.size() >= 1 && data.createdByUid.size() <= 128 && data.createdByUid.matches('^[a-zA-Z0-9_\\-]+$') &&
+        (!('createdAtIso' in data) || (data.createdAtIso is string && data.createdAtIso.size() <= 40)) &&
+        (!('updatedAtIso' in data) || (data.updatedAtIso is string && data.updatedAtIso.size() <= 40)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidPermissionPreset(data) {
+      return data.keys().hasAll([
+          'presetId',
+          'workspaceId',
+          'name',
+          'baseLevel',
+          'payloadJson',
+          'createdByUid',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'presetId',
+          'workspaceId',
+          'name',
+          'description',
+          'baseLevel',
+          'payloadJson',
+          'updatedAtIso',
+          'createdByUid',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.presetId is string && data.presetId.size() >= 1 && data.presetId.size() <= 80 && data.presetId.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.workspaceId is string && data.workspaceId.size() >= 1 && data.workspaceId.size() <= 64 && data.workspaceId.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+        (!('description' in data) || (data.description is string && data.description.size() <= 400)) &&
+        data.baseLevel is string && data.baseLevel.size() <= 16 && (data.baseLevel == 'view' || data.baseLevel == 'comment' || data.baseLevel == 'edit' || data.baseLevel == 'full') &&
+        data.payloadJson is string && data.payloadJson.size() >= 2 && data.payloadJson.size() <= 16000 &&
+        (!('updatedAtIso' in data) || (data.updatedAtIso is string && data.updatedAtIso.size() <= 40)) &&
         data.createdByUid is string && data.createdByUid.size() >= 1 && data.createdByUid.size() <= 128 && data.createdByUid.matches('^[a-zA-Z0-9_\\-]+$') &&
         data.createdAt is timestamp &&
         data.updatedAt is timestamp;
@@ -257,10 +382,10 @@ service cloud.firestore {
             'updatedByRole',
             'updatedAt'
           ])) ||
-          // Action 2: Active team member registering into roster (capped at 10 members)
+          // Action 2: Active team member registering into roster (capped at 50 members)
           (isActiveMember(workspaceId) &&
-            existing().memberCount < 10 &&
-            incoming().memberCount <= 10 &&
+            existing().memberCount < 50 &&
+            incoming().memberCount <= 50 &&
             incoming().activeAccessKey == existing().activeAccessKey &&
             incoming().diff(existing()).affectedKeys().hasOnly([
               'memberCount',
@@ -313,7 +438,7 @@ service cloud.firestore {
               incoming().role != 'Master Admin' &&
               exists(/databases/$(database)/documents/workspaces/$(workspaceId)) &&
               get(/databases/$(database)/documents/workspaces/$(workspaceId)).data.activeAccessKey == incoming().accessKeyUsed &&
-              get(/databases/$(database)/documents/workspaces/$(workspaceId)).data.memberCount < 10 &&
+              get(/databases/$(database)/documents/workspaces/$(workspaceId)).data.memberCount < 50 &&
               exists(/databases/$(database)/documents/accessKeys/$(incoming().accessKeyUsed)) &&
               get(/databases/$(database)/documents/accessKeys/$(incoming().accessKeyUsed)).data.active == true
             )
@@ -353,7 +478,7 @@ service cloud.firestore {
 
       match /credentials/{credentialId} {
         allow get: if isSignedIn() && isVerified() && isValidId(workspaceId) && isValidId(credentialId) && (isMasterAdmin() || (resource != null && request.auth.token.email == existing().email));
-        allow list: if false;
+        allow list: if isSignedIn() && isVerified() && isMasterAdmin() && resource.data.workspaceId == workspaceId;
 
         allow create: if isSignedIn() &&
           isVerified() &&
@@ -379,12 +504,17 @@ service cloud.firestore {
           incoming().createdByUid == existing().createdByUid &&
           incoming().createdAt == existing().createdAt &&
           incoming().updatedAt == request.time && (
-            // Action 1: Master Admin updating user credentials, permission level, custom role preset, or status
+            // Action 1: Master Admin updating user credentials, permission level, custom role preset, project scope, or status
             (isMasterAdmin() && incoming().diff(existing()).affectedKeys().hasOnly([
               'displayName',
               'email',
               'role',
               'permission',
+              'accountType',
+              'expiresAtIso',
+              'groupId',
+              'groupName',
+              'allowedProjectIds',
               'permissionPresetId',
               'permissionPresetName',
               'assignedPresetSnapshotJson',
@@ -392,6 +522,8 @@ service cloud.firestore {
               'mustChangePassword',
               'accessKey',
               'status',
+              'createdAtIso',
+              'updatedAtIso',
               'updatedAt'
             ])) ||
             // Action 2: Active user updating their own password on first login
@@ -404,17 +536,112 @@ service cloud.firestore {
               incoming().diff(existing()).affectedKeys().hasOnly([
                 'passwordHash',
                 'mustChangePassword',
+                'updatedAtIso',
                 'updatedAt'
               ]))
           );
 
         allow delete: if isSignedIn() && isVerified() && isValidId(workspaceId) && isValidId(credentialId) && isMasterAdmin();
       }
+
+      match /loginProofs/{proofId} {
+        // Zero-PII capability-keyed single-document lookup: caller must know User ID + Password + Access Key to compute proofId.
+        allow get: if isValidId(workspaceId) && isValidId(proofId) && proofId.size() >= 24 && proofId.size() <= 96;
+        allow list: if false;
+
+        allow create: if isSignedIn() &&
+          isVerified() &&
+          isValidId(workspaceId) &&
+          isValidId(proofId) &&
+          isValidTeamLoginProof(incoming()) &&
+          incoming().proofId == proofId &&
+          incoming().workspaceId == workspaceId &&
+          incoming().createdByUid == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          isMasterAdmin() &&
+          exists(/databases/$(database)/documents/workspaces/$(workspaceId));
+
+        allow update: if isSignedIn() &&
+          isVerified() &&
+          isValidId(workspaceId) &&
+          isValidId(proofId) &&
+          isValidTeamLoginProof(incoming()) &&
+          incoming().proofId == existing().proofId &&
+          incoming().userId == existing().userId &&
+          incoming().workspaceId == existing().workspaceId &&
+          incoming().createdByUid == existing().createdByUid &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          isMasterAdmin() &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'displayName',
+            'role',
+            'permission',
+            'accountType',
+            'expiresAtIso',
+            'groupId',
+            'groupName',
+            'allowedProjectIds',
+            'permissionPresetId',
+            'permissionPresetName',
+            'assignedPresetSnapshotJson',
+            'passwordHash',
+            'mustChangePassword',
+            'accessKey',
+            'status',
+            'createdAtIso',
+            'updatedAtIso',
+            'updatedAt'
+          ]);
+
+        allow delete: if isSignedIn() && isVerified() && isValidId(workspaceId) && isValidId(proofId) && isMasterAdmin();
+      }
+
+      match /permissionPresets/{presetId} {
+        allow get: if isSignedIn() && isVerified() && isValidId(workspaceId) && isValidId(presetId) && (isMasterAdmin() || isActiveMember(workspaceId));
+        allow list: if isSignedIn() && isVerified() && isMasterAdmin() && resource.data.workspaceId == workspaceId;
+
+        allow create: if isSignedIn() &&
+          isVerified() &&
+          isValidId(workspaceId) &&
+          isValidId(presetId) &&
+          isValidPermissionPreset(incoming()) &&
+          incoming().presetId == presetId &&
+          incoming().workspaceId == workspaceId &&
+          incoming().createdByUid == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          isMasterAdmin() &&
+          exists(/databases/$(database)/documents/workspaces/$(workspaceId));
+
+        allow update: if isSignedIn() &&
+          isVerified() &&
+          isValidId(workspaceId) &&
+          isValidId(presetId) &&
+          isValidPermissionPreset(incoming()) &&
+          incoming().presetId == existing().presetId &&
+          incoming().workspaceId == existing().workspaceId &&
+          incoming().createdByUid == existing().createdByUid &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          isMasterAdmin() &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'name',
+            'description',
+            'baseLevel',
+            'payloadJson',
+            'updatedAtIso',
+            'updatedAt'
+          ]);
+
+        allow delete: if isSignedIn() && isVerified() && isValidId(workspaceId) && isValidId(presetId) && isMasterAdmin();
+      }
     }
 
     match /accessKeys/{keyId} {
       allow get: if isSignedIn() && isVerified() && isValidId(keyId);
-      allow list: if false;
+      allow list: if isSignedIn() && isVerified() && isMasterAdmin() && resource.data.ownerId == request.auth.uid;
 
       allow create: if isSignedIn() &&
         isVerified() &&
@@ -436,8 +663,13 @@ service cloud.firestore {
         incoming().updatedAt == request.time &&
         isMasterAdmin() &&
         incoming().diff(existing()).affectedKeys().hasOnly([
+          'label',
+          'projectIds',
+          'status',
           'active',
           'maxMembers',
+          'createdAtIso',
+          'updatedAtIso',
           'updatedAt'
         ]);
 

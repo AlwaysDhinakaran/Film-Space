@@ -1,5 +1,287 @@
 [
   {
+    "userId": "X742672",
+    "displayName": "Dhana",
+    "email": "",
+    "role": "Screenwriter",
+    "permission": "view",
+    "accountType": "team",
+    "tempPassword": "Film#3283Y",
+    "passwordHash": "fsh_a0ac7d5d35f273bd",
+    "mustChangePassword": true,
+    "accessKey": "FS-PROJECT-1",
+    "allowedProjectIds": [
+      "proj-1796525466137"
+    ],
+    "groupId": "grp-1796811582982",
+    "groupName": "Team",
+    "permissionPresetId": "perm-custom-1796395477834",
+    "permissionPresetName": "Write-RO",
+    "assignedPresetSnapshot": {
+      "id": "perm-custom-1796395477834",
+      "name": "Write-RO",
+      "description": "Custom 5-stage role · 2 sub-modules",
+      "baseLevel": "view",
+      "capabilities": {
+        "canView": true,
+        "canCreate": false,
+        "canEdit": false,
+        "canDelete": false,
+        "canLockUnlock": false,
+        "canExport": false,
+        "canShareToChat": false,
+        "canCopyClipboard": false
+      },
+      "allowedStages": [
+        "write",
+        "breakdown"
+      ],
+      "stageAccess": {
+        "write": "view",
+        "breakdown": "view",
+        "visualize": "hidden",
+        "plan": "hidden",
+        "shoot": "hidden"
+      },
+      "shootSubTabAccess": {
+        "call_sheets": "hidden",
+        "locations": "hidden",
+        "onset_log": "hidden",
+        "dpr": "hidden"
+      },
+      "subModuleMatrix": {
+        "modules": {
+          "write_screenplays": {
+            "view": true,
+            "create": false,
+            "edit": false,
+            "deleteTemp": false,
+            "duplicate": false,
+            "deletePerm": false,
+            "lockUnlock": false,
+            "import": false,
+            "export": false,
+            "clipboardCopy": false
+          },
+          "write_docs": {
+            "view": true,
+            "create": false,
+            "edit": false,
+            "deleteTemp": false,
+            "duplicate": false,
+            "deletePerm": false,
+            "lockUnlock": false,
+            "import": false,
+            "export": false,
+            "clipboardCopy": false
+          },
+          "breakdown_script_breakdowns": {
+            "view": true,
+            "create": false,
+            "edit": false,
+            "deleteTemp": false,
+            "duplicate": false,
+            "deletePerm": false,
+            "lockUnlock": false,
+            "import": false,
+            "export": false,
+            "clipboardCopy": false
+          },
+          "breakdown_stripboards": {
+            "view": false,
+            "create": false,
+            "edit": false,
+            "deleteTemp": false,
+            "duplicate": false,
+            "deletePerm": false,
+            "lockUnlock": false,
+            "import": false,
+            "export": false,
+            "clipboardCopy": false
+          },
+          "breakdown_reports": {
+            "view": false,
+            "create": false,
+            "edit": false,
+            "deleteTemp": false,
+            "duplicate": false,
+            "deletePerm": false,
+            "lockUnlock": false,
+            "import": false,
+            "export": false,
+            "clipboardCopy": false
+          },
+          "breakdown_sides": {
+            "view": false,
+            "create": false,
+            "edit": false,
+            "deleteTemp": false,
+            "duplicate": false,
+            "deletePerm": false,
+            "lockUnlock": false,
+            "import": false,
+            "export": false,
+            "clipboardCopy": false
+          },
+          "breakdown_elements": {
+            "view": false,
+            "create": false,
+            "edit": false,
+            "deleteTemp": false,
+            "duplicate": false,
+            "deletePerm": false,
+            "lockUnlock": false,
+            "import": false,
+            "export": false,
+            "clipboardCopy": false
+          },
+          "visualize_shot_lists": {
+            "view": false,
+            "create": false,
+            "edit": false,
+            "deleteTemp": false,
+            "duplicate": false,
+            "deletePerm": false,
+            "lockUnlock": false,
+            "import": false,
+            "export": false,
+            "clipboardCopy": false
+          },
+          "visualize_storyboards": {
+            "view": false,
+            "create": false,
+            "edit": false,
+            "deleteTemp": false,
+            "duplicate": false,
+            "deletePerm": false,
+            "lockUnlock": false,
+            "import": false,
+            "export": false,
+            "clipboardCopy": false
+          },
+          "visualize_lookbooks": {
+            "view": false,
+            "create": false,
+            "edit": false,
+            "deleteTemp": false,
+            "duplicate": false,
+            "deletePerm": false,
+            "lockUnlock": false,
+            "import": false,
+            "export": false,
+            "clipboardCopy": false
+          },
+          "plan_contacts": {
+            "view": false,
+            "create": false,
+            "edit": false,
+            "deleteTemp": false,
+            "duplicate": false,
+            "deletePerm": false,
+            "lockUnlock": false,
+            "import": false,
+            "export": false,
+            "clipboardCopy": false
+          },
+          "plan_tasks": {
+            "view": false,
+            "create": false,
+            "edit": false,
+            "deleteTemp": false,
+            "duplicate": false,
+            "deletePerm": false,
+            "lockUnlock": false,
+            "import": false,
+            "export": false,
+            "clipboardCopy": false
+          },
+          "plan_calendars": {
+            "view": false,
+            "create": false,
+            "edit": false,
+            "deleteTemp": false,
+            "duplicate": false,
+            "deletePerm": false,
+            "lockUnlock": false,
+            "import": false,
+            "export": false,
+            "clipboardCopy": false
+          },
+          "shoot_call_sheets": {
+            "view": false,
+            "create": false,
+            "edit": false,
+            "deleteTemp": false,
+            "duplicate": false,
+            "deletePerm": false,
+            "lockUnlock": false,
+            "import": false,
+            "export": false,
+            "clipboardCopy": false
+          },
+          "shoot_locations": {
+            "view": false,
+            "create": false,
+            "edit": false,
+            "deleteTemp": false,
+            "duplicate": false,
+            "deletePerm": false,
+            "lockUnlock": false,
+            "import": false,
+            "export": false,
+            "clipboardCopy": false
+          },
+          "shoot_onset_log": {
+            "view": false,
+            "create": false,
+            "edit": false,
+            "deleteTemp": false,
+            "duplicate": false,
+            "deletePerm": false,
+            "lockUnlock": false,
+            "import": false,
+            "export": false,
+            "clipboardCopy": false
+          },
+          "shoot_dpr": {
+            "view": false,
+            "create": false,
+            "edit": false,
+            "deleteTemp": false,
+            "duplicate": false,
+            "deletePerm": false,
+            "lockUnlock": false,
+            "import": false,
+            "export": false,
+            "clipboardCopy": false
+          }
+        },
+        "mediaLibrary": {
+          "noAccess": true,
+          "view": false,
+          "upload": false,
+          "download": false,
+          "deleteTemp": false,
+          "deletePerm": false
+        },
+        "chats": {
+          "access": false,
+          "clipboardCopy": false
+        }
+      },
+      "chatAccess": "hidden",
+      "allowChatDms": false,
+      "allowChatMediaPolls": false,
+      "allowChatAnnouncements": false,
+      "activitiesScope": "own",
+      "maskContactPii": false,
+      "updatedAtIso": "2026-12-05T11:02:49.128Z"
+    },
+    "status": "active",
+    "createdAtIso": "2026-12-12T13:14:11.775Z",
+    "updatedAtIso": "2026-12-12T16:36:04.155Z"
+  },
+  {
     "userId": "FS-USR-01",
     "displayName": "Ganesh",
     "email": "ganesh@studio.com",
@@ -10,11 +292,7 @@
     "passwordHash": "fsh_7cf269df925df273",
     "mustChangePassword": false,
     "accessKey": "FS-TEAM-2026",
-    "allowedProjectIds": [
-      "proj-1",
-      "proj-2",
-      "proj-3"
-    ],
+    "allowedProjectIds": [],
     "status": "active",
     "createdAtIso": "2026-10-31T08:01:18.249Z",
     "updatedAtIso": "2026-12-05T10:51:02.333Z",
@@ -296,12 +574,7 @@
     "passwordHash": "fsh_23fabe30a287a644",
     "mustChangePassword": true,
     "accessKey": "FS-TEAM-2026",
-    "allowedProjectIds": [
-      "proj-1",
-      "proj-2",
-      "proj-3",
-      "proj-4"
-    ],
+    "allowedProjectIds": [],
     "permissionPresetId": "perm-guest-investor",
     "permissionPresetName": "Guest / Client / Investor",
     "status": "active",
@@ -348,24 +621,5 @@
       "isSystemDefault": true,
       "updatedAtIso": "2026-10-21T09:00:00.000Z"
     }
-  },
-  {
-    "userId": "X742672",
-    "displayName": "Dhina",
-    "email": "dhina@studio.com",
-    "role": "Director",
-    "permission": "edit",
-    "accountType": "team",
-    "mustChangePassword": false,
-    "accessKey": "FS-TEAM-2026",
-    "allowedProjectIds": [
-      "proj-1",
-      "proj-2",
-      "proj-3",
-      "proj-4"
-    ],
-    "status": "active",
-    "createdAtIso": "2026-12-06T04:07:09.619Z",
-    "updatedAtIso": "2026-12-08T09:29:49.465Z"
   }
 ]

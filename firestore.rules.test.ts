@@ -42,11 +42,11 @@ test('Firestore security rules enforce all Dirty Dozen zero-trust invariants', (
     'Must enforce hasAll and hasOnly on entity blueprints'
   );
 
-  // 6. 10-user team cap enforcement
+  // 6. 50-user studio team cap enforcement (supports up to 30+ crew with headroom)
   assert.ok(
-    rulesContent.includes('data.memberCount <= 10') &&
-      rulesContent.includes('.data.memberCount < 10'),
-    'Must cap team members at 10'
+    rulesContent.includes('data.memberCount <= 50') &&
+      rulesContent.includes('.data.memberCount < 50'),
+    'Must cap team members at 50'
   );
 
   // 7. Self-assigned Master Admin prevention on team join
@@ -55,10 +55,11 @@ test('Firestore security rules enforce all Dirty Dozen zero-trust invariants', (
     'Must forbid non-admin users from self-assigning Master Admin role'
   );
 
-  // 8. No blanket list queries allowed
+  // 8. No blanket list queries allowed (all list rules require Master Admin + resource.data binding, others false)
   assert.ok(
-    rulesContent.includes('allow list: if false;'),
-    'Must disallow collection-wide list enumeration'
+    rulesContent.includes('allow list: if false;') &&
+      !rulesContent.includes('allow list: if isSignedIn();'),
+    'Must disallow blanket collection enumeration'
   );
 
   // 9. Action-based partial update guards using affectedKeys().hasOnly()
@@ -79,7 +80,19 @@ test('Firestore security rules enforce all Dirty Dozen zero-trust invariants', (
     rulesContent.includes('function isValidTeamUserCredential(data)') &&
       rulesContent.includes('match /credentials/{credentialId}') &&
       rulesContent.includes('request.auth.token.email == existing().email') &&
-      rulesContent.includes("data.permission == 'view' || data.permission == 'edit' || data.permission == 'full'"),
+      rulesContent.includes(
+        "data.permission == 'view' || data.permission == 'comment' || data.permission == 'edit' || data.permission == 'full'"
+      ),
     'Must validate TeamUserCredential documents, permission enum, and restrict PII reads to Master Admin or the email owner'
+  );
+
+  // 12. Zero-PII TeamLoginProof & PermissionPreset collections secured
+  assert.ok(
+    rulesContent.includes('function isValidTeamLoginProof(data)') &&
+      rulesContent.includes('match /loginProofs/{proofId}') &&
+      rulesContent.includes('proofId.size() >= 24 && proofId.size() <= 96') &&
+      rulesContent.includes('function isValidPermissionPreset(data)') &&
+      rulesContent.includes('match /permissionPresets/{presetId}'),
+    'Must enforce zero-PII TeamLoginProof and Master-managed PermissionPreset rules'
   );
 });

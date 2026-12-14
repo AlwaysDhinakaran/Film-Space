@@ -1,8 +1,8 @@
-import { initializeApp, getApps, getApp } from 'firebase/app';
+import { initializeApp, getApps } from 'firebase/app';
 import {
   getAuth,
   initializeAuth,
-  inMemoryPersistence,
+  browserLocalPersistence,
   browserPopupRedirectResolver,
   signInWithPopup,
   GoogleAuthProvider,
@@ -80,25 +80,23 @@ export function purgeStaleFirebaseAuthStorage(): void {
   }
 }
 
-purgeStaleFirebaseAuthStorage();
+export const sharedFirebaseApp =
+  getApps().find((a) => a.name === '[DEFAULT]') ||
+  initializeApp(firebaseConfig);
 
-const DRIVE_AUTH_APP_NAME = 'film-studio-drive-oauth';
-const driveApp =
-  getApps().find((a) => a.name === DRIVE_AUTH_APP_NAME) ||
-  initializeApp(firebaseConfig, DRIVE_AUTH_APP_NAME);
-
-function createIsolatedMemoryAuth(): Auth {
+function createSharedPersistentAuth(): Auth {
   try {
-    return initializeAuth(driveApp, {
-      persistence: inMemoryPersistence,
+    return initializeAuth(sharedFirebaseApp, {
+      persistence: browserLocalPersistence,
       popupRedirectResolver: browserPopupRedirectResolver,
     });
   } catch {
-    return getAuth(driveApp);
+    return getAuth(sharedFirebaseApp);
   }
 }
 
-const auth = createIsolatedMemoryAuth();
+export const sharedFirebaseAuth = createSharedPersistentAuth();
+const auth = sharedFirebaseAuth;
 
 const provider = new GoogleAuthProvider();
 SCOPES.forEach((scope) => provider.addScope(scope));
@@ -131,34 +129,41 @@ function persistDriveSessionToTab(session: StoredDriveSession | null): void {
   if (typeof window === 'undefined') return;
   try {
     if (!session) {
+      window.localStorage.removeItem(DRIVE_SESSION_STORAGE_KEY);
       window.sessionStorage.removeItem(DRIVE_SESSION_STORAGE_KEY);
     } else {
-      window.sessionStorage.setItem(DRIVE_SESSION_STORAGE_KEY, JSON.stringify(session));
+      const serialized = JSON.stringify(session);
+      window.localStorage.setItem(DRIVE_SESSION_STORAGE_KEY, serialized);
+      window.sessionStorage.setItem(DRIVE_SESSION_STORAGE_KEY, serialized);
     }
   } catch {
-    // Ignore sessionStorage restrictions
+    // Ignore storage restrictions
   }
 }
 
-function hydrateDriveSessionFromTab(): void {
-  if (typeof window === 'undefined') return;
+function hydrateDriveSessionFromTab(): boolean {
+  if (typeof window === 'undefined') return false;
   try {
-    const raw = window.sessionStorage.getItem(DRIVE_SESSION_STORAGE_KEY);
-    if (!raw) return;
+    const raw =
+      window.localStorage.getItem(DRIVE_SESSION_STORAGE_KEY) ||
+      window.sessionStorage.getItem(DRIVE_SESSION_STORAGE_KEY);
+    if (!raw) return false;
     const parsed = JSON.parse(raw) as Partial<StoredDriveSession>;
     if (!parsed || !parsed.accessToken || !parsed.email || !isMasterAdminEmail(parsed.email)) {
+      window.localStorage.removeItem(DRIVE_SESSION_STORAGE_KEY);
       window.sessionStorage.removeItem(DRIVE_SESSION_STORAGE_KEY);
-      return;
+      return false;
     }
     hadDriveSessionThisTab = true;
     const expiresAt = typeof parsed.expiresAtMs === 'number' ? parsed.expiresAtMs : 0;
     if (Date.now() >= expiresAt) {
-      // Token expired — clear stale token but remember this tab had a Drive session so UI shows "Session Expired"
+      // Token expired — clear stale token but remember this browser had a Drive session so UI shows "Session Expired"
       cachedAccessToken = null;
       cachedTokenExpiresAtMs = expiresAt;
       cachedGoogleUser = null;
+      window.localStorage.removeItem(DRIVE_SESSION_STORAGE_KEY);
       window.sessionStorage.removeItem(DRIVE_SESSION_STORAGE_KEY);
-      return;
+      return false;
     }
     cachedAccessToken = parsed.accessToken;
     cachedTokenExpiresAtMs = expiresAt;
@@ -169,8 +174,15 @@ function hydrateDriveSessionFromTab(): void {
       photoURL: parsed.photoURL || null,
       emailVerified: true,
     } as User;
+    try {
+      window.sessionStorage.setItem(DRIVE_SESSION_STORAGE_KEY, raw);
+    } catch {
+      // Ignore sessionStorage restrictions
+    }
+    return true;
   } catch {
-    // Ignore malformed sessionStorage
+    // Ignore malformed storage
+    return false;
   }
 }
 
@@ -178,6 +190,13 @@ hydrateDriveSessionFromTab();
 
 export function isFirestoreAuthTokenHealthy(): boolean {
   return firestoreAuthTokenHealthy;
+}
+
+export function isFirebaseCloudSyncActive(): boolean {
+  return Boolean(
+    sharedFirebaseAuth.currentUser &&
+      isMasterAdminEmail(sharedFirebaseAuth.currentUser.email)
+  );
 }
 
 export interface DriveSessionStatus {
@@ -208,6 +227,9 @@ export function markDriveTokenExpired(): void {
 }
 
 export function getDriveSessionStatus(): DriveSessionStatus {
+  if (!cachedAccessToken) {
+    hydrateDriveSessionFromTab();
+  }
   if (cachedAccessToken) {
     if (cachedTokenExpiresAtMs && Date.now() >= cachedTokenExpiresAtMs) {
       markDriveTokenExpired();
@@ -233,7 +255,10 @@ export const initAuth = (
   onAuthSuccess?: (user: User, token: string) => void,
   onAuthFailure?: (user: User | null) => void
 ) => {
-  // Immediately notify if a valid Drive token was restored from the current tab session
+  // Hydrate latest Drive session from localStorage/sessionStorage (survives new tabs & reloads)
+  hydrateDriveSessionFromTab();
+
+  // Immediately notify if a valid Drive token was restored from storage
   if (
     cachedGoogleUser &&
     cachedAccessToken &&
@@ -247,7 +272,28 @@ export const initAuth = (
     });
   }
 
-  return onAuthStateChanged(auth, async (user: User | null) => {
+  // Keep Drive sign-in state synced across browser tabs automatically
+  const handleCrossTabDriveStorage = (e: StorageEvent) => {
+    if (e.key !== DRIVE_SESSION_STORAGE_KEY) return;
+    if (e.newValue) {
+      const ok = hydrateDriveSessionFromTab();
+      if (ok && cachedGoogleUser && cachedAccessToken) {
+        notifyDriveSessionChanged();
+        if (onAuthSuccess) onAuthSuccess(cachedGoogleUser, cachedAccessToken);
+      }
+    } else {
+      cachedAccessToken = null;
+      cachedTokenExpiresAtMs = null;
+      cachedGoogleUser = null;
+      notifyDriveSessionChanged();
+      if (onAuthFailure) onAuthFailure(null);
+    }
+  };
+  if (typeof window !== 'undefined') {
+    window.addEventListener('storage', handleCrossTabDriveStorage);
+  }
+
+  const unsubFirebase = onAuthStateChanged(auth, async (user: User | null) => {
     if (user && !isMasterAdminEmail(user.email)) {
       cachedAccessToken = null;
       cachedTokenExpiresAtMs = null;
@@ -258,10 +304,28 @@ export const initAuth = (
       if (onAuthFailure) onAuthFailure(null);
       return;
     }
-    if (user && cachedAccessToken && (!cachedTokenExpiresAtMs || Date.now() < cachedTokenExpiresAtMs)) {
+    if (user && isMasterAdminEmail(user.email)) {
       cachedGoogleUser = user;
-      if (onAuthSuccess) onAuthSuccess(user, cachedAccessToken);
+      try {
+        await user.getIdToken(false);
+        firestoreAuthTokenHealthy = true;
+      } catch {
+        firestoreAuthTokenHealthy = false;
+      }
+      if (!cachedAccessToken) {
+        hydrateDriveSessionFromTab();
+      }
+      notifyDriveSessionChanged();
+      if (cachedAccessToken && (!cachedTokenExpiresAtMs || Date.now() < cachedTokenExpiresAtMs)) {
+        if (onAuthSuccess) onAuthSuccess(user, cachedAccessToken);
+      } else {
+        // Firebase Auth is healthy (Firestore live sync works!) even if Google Drive OAuth token expired
+        if (onAuthFailure) onAuthFailure(user);
+      }
     } else if (!isSigningIn) {
+      if (!cachedAccessToken) {
+        hydrateDriveSessionFromTab();
+      }
       if (
         cachedGoogleUser &&
         cachedAccessToken &&
@@ -277,6 +341,13 @@ export const initAuth = (
       }
     }
   });
+
+  return () => {
+    unsubFirebase();
+    if (typeof window !== 'undefined') {
+      window.removeEventListener('storage', handleCrossTabDriveStorage);
+    }
+  };
 };
 
 export const googleSignIn = async (): Promise<{
@@ -304,15 +375,7 @@ export const googleSignIn = async (): Promise<{
     cachedAccessToken = credential.accessToken;
     cachedTokenExpiresAtMs = Date.now() + DRIVE_TOKEN_TTL_MS;
     hadDriveSessionThisTab = true;
-    const signedInUserSnapshot = {
-      ...result.user,
-      uid: result.user.uid,
-      email: result.user.email,
-      displayName: result.user.displayName,
-      photoURL: result.user.photoURL,
-      emailVerified: result.user.emailVerified,
-    } as User;
-    cachedGoogleUser = signedInUserSnapshot;
+    cachedGoogleUser = result.user;
 
     persistDriveSessionToTab({
       accessToken: cachedAccessToken,
@@ -323,19 +386,30 @@ export const googleSignIn = async (): Promise<{
       uid: result.user.uid,
     });
 
-    // Check if securetoken.googleapis.com is enabled for Firestore Auth tokens
+    // Verify Firebase ID token for Firestore Cloud Sync without signing out on transient hiccups
     try {
       await result.user.getIdToken(false);
       firestoreAuthTokenHealthy = true;
     } catch {
-      firestoreAuthTokenHealthy = false;
-      await auth.signOut().catch(() => {});
+      firestoreAuthTokenHealthy = Boolean(auth.currentUser);
     }
 
     notifyDriveSessionChanged();
-    return { user: signedInUserSnapshot, accessToken: cachedAccessToken };
-  } catch (error) {
-    console.error('Google Sign-In error:', error);
+    return { user: result.user, accessToken: cachedAccessToken };
+  } catch (error: any) {
+    const code = String(error?.code || '');
+    if (
+      code === 'auth/popup-closed-by-user' ||
+      code === 'auth/cancelled-popup-request'
+    ) {
+      return null;
+    }
+    if (code === 'auth/popup-blocked') {
+      throw new Error(
+        'POPUP_BLOCKED: Your browser blocked the Google Sign-In popup. Please allow popups for this site and try again.'
+      );
+    }
+    console.warn('Google Sign-In warning:', code || error?.message || error);
     throw error;
   } finally {
     isSigningIn = false;
@@ -343,6 +417,9 @@ export const googleSignIn = async (): Promise<{
 };
 
 export const getAccessToken = async (): Promise<string | null> => {
+  if (!cachedAccessToken) {
+    hydrateDriveSessionFromTab();
+  }
   if (cachedAccessToken && cachedTokenExpiresAtMs && Date.now() >= cachedTokenExpiresAtMs) {
     markDriveTokenExpired();
     return null;

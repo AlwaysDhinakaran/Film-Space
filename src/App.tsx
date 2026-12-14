@@ -98,6 +98,7 @@ import {
   validateCreateTeamUserInput,
   validateCreateAccessKeyInput,
   filterProjectsForUserSession,
+  reconcileAccessKeysAndUsersWithRealProjects,
   buildTeamUserLoginLink,
   parseTeamUserLoginFromSearch,
   buildTeamUserEmailDraft,
@@ -106,6 +107,7 @@ import {
   propagateGroupAccessKeyToUsers,
   propagateAccessKeyProjectsToUsers,
   authenticateTeamUserLogin,
+  resolveAuthoritativeLoginUserAccount,
   authenticateMasterAdminLogin,
   buildAssignedPresetSnapshot,
   mergePermissionPresets,
@@ -220,6 +222,7 @@ import {
   buildGlobalCommandPaletteItems,
   resolveGoogleUserMatchedTeamAccount,
   mergeSyncedTeamUsers,
+  reconcileFirestoreMasterTeamUsers,
   type ChatCleanupMode,
   type GlobalCommandPaletteItem,
   type StandardSubModuleId,
@@ -289,6 +292,9 @@ import {
   ensureProjectMediaDriveFolder,
   trashDriveMediaItem,
   uploadFileToProjectMediaDrive,
+  DRIVE_SESSION_CHANGE_EVENT,
+  sharedFirebaseAuth,
+  isFirebaseCloudSyncActive,
   type DriveWorkspaceFileInfo,
   type WorkspaceBackupPayload,
 } from './services/googleDriveSync';
@@ -307,8 +313,18 @@ import {
   revokeTeamMemberAccess,
   convertSharedDocToBackupPayload,
   saveTeamUserCredentialToFirestore,
+  syncTeamUserCredentialToFirestoreWithStatus,
+  syncAllMasterUsersToFirestore,
+  subscribeToMasterTeamUsersFromFirestore,
+  verifyTeamUserLoginViaFirestore,
   updateTeamUserPasswordInFirestore,
   deleteTeamUserCredentialFromFirestore,
+  saveMasterAccessKeyToFirestore,
+  deleteMasterAccessKeyFromFirestore,
+  subscribeToMasterAccessKeysFromFirestore,
+  savePermissionPresetToFirestore,
+  deletePermissionPresetFromFirestore,
+  subscribeToPermissionPresetsFromFirestore,
   type TeamMemberRecord,
   type SharedWorkspaceDocument,
 } from './services/teamWorkspaceSync';
@@ -820,6 +836,8 @@ export default function App() {
     }
     return [];
   });
+  const deletedUserIdsRef = useRef<string[]>(deletedUserIds);
+  deletedUserIdsRef.current = deletedUserIds;
 
   const [createdTeamUsers, setCreatedTeamUsers] = useState<TeamUserAccount[]>(() => {
     let baseList: TeamUserAccount[] = []; // No test users by default!
@@ -1028,6 +1046,8 @@ export default function App() {
     }
     return [];
   });
+  const deletedPresetIdsRef = useRef<string[]>(deletedPresetIds);
+  deletedPresetIdsRef.current = deletedPresetIds;
 
   useEffect(() => {
     try {
@@ -1560,9 +1580,59 @@ export default function App() {
 
   const projectsRef = useRef(projects);
   projectsRef.current = projects;
+  const accessKeysRef = useRef(accessKeys);
+  accessKeysRef.current = accessKeys;
+  const createdTeamUsersRef = useRef(createdTeamUsers);
+  createdTeamUsersRef.current = createdTeamUsers;
   const moduleRecordsRef = useRef(moduleRecords);
   moduleRecordsRef.current = moduleRecords;
   const mediaAutoBackupRunningRef = useRef(false);
+
+  const syncReconciledKeysAndUsers = useCallback(
+    (nextProjects: Project[], nextDeletedIds: string[] = deletedProjectIdsRef.current) => {
+      const reconciled = reconcileAccessKeysAndUsersWithRealProjects(
+        accessKeysRef.current,
+        createdTeamUsersRef.current,
+        nextProjects,
+        nextDeletedIds
+      );
+      if (reconciled.keysChanged) {
+        accessKeysRef.current = reconciled.accessKeys;
+        setAccessKeys(reconciled.accessKeys);
+        try {
+          localStorage.setItem(
+            'filmstudio_master_access_keys_v1',
+            JSON.stringify(reconciled.accessKeys)
+          );
+        } catch {
+          // Ignore storage errors
+        }
+        fetch('/api/team-keys', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ keys: reconciled.accessKeys }),
+        }).catch(() => {});
+      }
+      if (reconciled.usersChanged) {
+        createdTeamUsersRef.current = reconciled.users;
+        setCreatedTeamUsers(reconciled.users);
+        try {
+          localStorage.setItem(
+            'filmstudio_created_team_users_v1',
+            JSON.stringify(reconciled.users)
+          );
+        } catch {
+          // Ignore storage errors
+        }
+        fetch('/api/team-users', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ users: reconciled.users }),
+        }).catch(() => {});
+      }
+    },
+    []
+  );
 
   const handleToggleMediaAutoBackup = useCallback(
     (enabled: boolean) => {
@@ -2018,7 +2088,9 @@ export default function App() {
         .then((data) => {
           if (!isMounted || !data) return;
           const serverDeleted: string[] = Array.isArray(data.deletedUserIds)
-            ? data.deletedUserIds.map((d: any) => String(d).trim().toUpperCase())
+            ? data.deletedUserIds
+                .map((d: any) => String(d).trim().toUpperCase())
+                .filter((id: string) => Boolean(id) && !activeFirestoreUserIdsRef.current.has(id))
             : [];
           if (serverDeleted.length > 0) {
             setDeletedUserIds((prev) => {
@@ -2033,22 +2105,55 @@ export default function App() {
                 isMasterAdminEmail(activeTeamSession.email)
               : driveUser
               ? isMasterAdminEmail(driveUser.email)
-              : true;
+              : false;
+
+            const serverDeletedSet = new Set(serverDeleted);
+            const activeServerIds = new Set<string>(
+              data.users
+                .map((u: any) => String(u?.userId || '').trim().toUpperCase())
+                .filter((id: string) => Boolean(id) && !serverDeletedSet.has(id))
+            );
+
+            // On non-Master / logged-out devices, an active user returned by the server
+            // revives any stale local deletedUserIds entry (e.g. an ID deleted earlier and recreated).
+            if (!isMasterNow && activeServerIds.size > 0) {
+              setDeletedUserIds((prev) => {
+                const filtered = prev.filter((id) => !activeServerIds.has(id));
+                if (filtered.length !== prev.length) {
+                  deletedUserIdsRef.current = filtered;
+                  return filtered;
+                }
+                return prev;
+              });
+            }
 
             setCreatedTeamUsers((prev) => {
-              const allDeleted = Array.from(new Set([...deletedUserIds, ...serverDeleted]));
-              const { users: merged, missingOnServer } = mergeSyncedTeamUsers(
-                prev,
-                data.users,
-                allDeleted,
-                { isMasterAdmin: isMasterNow }
+              const allDeleted = Array.from(new Set([...deletedUserIds, ...serverDeleted])).filter(
+                (id) =>
+                  !activeFirestoreUserIdsRef.current.has(id) &&
+                  (isMasterNow || !activeServerIds.has(id))
               );
+              const {
+                users: merged,
+                missingOnServer,
+                healedForServer,
+              } = mergeSyncedTeamUsers(prev, data.users, allDeleted, {
+                isMasterAdmin: isMasterNow,
+              });
 
               if (missingOnServer.length > 0) {
                 fetch('/api/team-users', {
                   method: 'POST',
                   headers: { 'Content-Type': 'application/json' },
                   body: JSON.stringify({ users: missingOnServer }),
+                }).catch(() => {});
+              }
+
+              if (healedForServer && healedForServer.length > 0) {
+                fetch('/api/team-users', {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({ users: healedForServer, healAuthOnly: true }),
                 }).catch(() => {});
               }
 
@@ -2068,6 +2173,18 @@ export default function App() {
       clearInterval(timer);
     };
   }, [deletedUserIds, activeTeamSession, driveUser]);
+
+  // Auto-heal server passwordHash/tempPassword whenever a user opens an emailed ?uToken= login link
+  useEffect(() => {
+    const imported = initialLoginLinkParams?.importedUser;
+    if (!imported || !imported.userId) return;
+    if (!imported.passwordHash && !imported.tempPassword) return;
+    fetch('/api/team-users', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ user: imported, healAuthOnly: true }),
+    }).catch(() => {});
+  }, [initialLoginLinkParams]);
 
   // Live cross-device sync for custom 5-stage permission roles (/api/permission-presets)
   useEffect(() => {
@@ -3323,16 +3440,17 @@ export default function App() {
     return () => window.removeEventListener('keydown', handleRestrictedKeyDown, true);
   }, [isCurrentGuestUser, canCopyClipboard, canExportOrCopy]);
 
-  // Filter projects based on the logged-in user's assigned Team Access Key
+  // Filter projects based on the logged-in user's assigned Team Access Key and live user access
   const visibleProjects = useMemo(
     () =>
       filterProjectsForUserSession(
         projects,
         activeTeamSession,
         isEffectiveMasterAdmin,
-        accessKeys
+        accessKeys,
+        createdTeamUsers
       ),
-    [projects, activeTeamSession, isEffectiveMasterAdmin, accessKeys]
+    [projects, activeTeamSession, isEffectiveMasterAdmin, accessKeys, createdTeamUsers]
   );
 
   // Toast notification
@@ -4928,19 +5046,45 @@ export default function App() {
     };
   }, []);
 
+  const [firebaseAuthReadyTick, setFirebaseAuthReadyTick] = useState(0);
+  const [isCloudSyncLive, setIsCloudSyncLive] = useState<boolean>(() =>
+    isFirebaseCloudSyncActive()
+  );
+  const backfilledFirestoreUsersRef = useRef<Set<string>>(new Set());
+  const backfilledFirestoreKeysRef = useRef<Set<string>>(new Set());
+  const backfilledFirestorePresetsRef = useRef<Set<string>>(new Set());
+  const recentlyDeletedFirestoreUserIdsRef = useRef<Map<string, number>>(new Map());
+  const activeFirestoreUserIdsRef = useRef<Set<string>>(new Set());
+
   // Initialize Firebase Google Auth listener for Google Drive Sync & Team Access Key
   useEffect(() => {
+    const syncAuthLiveFlag = () => {
+      const live = isFirebaseCloudSyncActive();
+      setIsCloudSyncLive(live);
+      if (live) {
+        setFirebaseAuthReadyTick((t) => t + 1);
+      }
+    };
     const unsubscribe = initAuth(
       (u) => {
         setDriveUser(u);
         setNeedsDriveAuth(false);
+        syncAuthLiveFlag();
       },
       (u) => {
         setDriveUser(u || null);
         setNeedsDriveAuth(true);
+        syncAuthLiveFlag();
       }
     );
-    return () => unsubscribe();
+    const handleSessionEvent = () => {
+      syncAuthLiveFlag();
+    };
+    window.addEventListener(DRIVE_SESSION_CHANGE_EVENT, handleSessionEvent);
+    return () => {
+      unsubscribe();
+      window.removeEventListener(DRIVE_SESSION_CHANGE_EVENT, handleSessionEvent);
+    };
   }, []);
 
   // Subscribe to Team Membership & Live Shared Workspace when signed in
@@ -5007,7 +5151,192 @@ export default function App() {
       if (unsubMember) unsubMember();
       if (unsubWorkspace) unsubWorkspace();
     };
-  }, [driveUser?.uid, driveUser?.email]);
+  }, [driveUser?.uid, driveUser?.email, firebaseAuthReadyTick]);
+
+  // Real-time Firestore cross-device sync for Master Admin: Team Users, Access Keys, and Custom Roles
+  useEffect(() => {
+    const activeAuthUser = sharedFirebaseAuth.currentUser;
+    if (!activeAuthUser || !isMasterAdminEmail(activeAuthUser.email)) {
+      return;
+    }
+
+    let isCancelled = false;
+    let userBackfillChain: Promise<void> = Promise.resolve();
+    let keyBackfillChain: Promise<void> = Promise.resolve();
+    let presetBackfillChain: Promise<void> = Promise.resolve();
+
+    const enqueueUserUploads = (toUpload: TeamUserAccount[]) => {
+      if (toUpload.length === 0) return;
+      userBackfillChain = userBackfillChain.then(async () => {
+        for (const u of toUpload) {
+          if (isCancelled) return;
+          const cleanId = u.userId.trim().toUpperCase();
+          const versionKey = `${cleanId}:${u.updatedAtIso || ''}:${u.passwordHash || ''}:${u.accessKey || ''}`;
+          if (!cleanId || backfilledFirestoreUsersRef.current.has(versionKey)) continue;
+          backfilledFirestoreUsersRef.current.add(versionKey);
+          const res = await syncTeamUserCredentialToFirestoreWithStatus(activeAuthUser, u);
+          if (!res.ok) {
+            backfilledFirestoreUsersRef.current.delete(versionKey);
+          }
+        }
+      });
+    };
+
+    const unsubUsers = subscribeToMasterTeamUsersFromFirestore(activeAuthUser, (cloudUsers) => {
+      const now = Date.now();
+      const recentDelIds: string[] = [];
+      recentlyDeletedFirestoreUserIdsRef.current.forEach((ts, id) => {
+        if (now - ts < 15000) {
+          recentDelIds.push(id);
+        } else {
+          recentlyDeletedFirestoreUserIdsRef.current.delete(id);
+        }
+      });
+
+      const reconciled = reconcileFirestoreMasterTeamUsers(
+        createdTeamUsersRef.current,
+        cloudUsers,
+        {
+          localDeletedIds: deletedUserIdsRef.current,
+          recentlyDeletedIds: recentDelIds,
+        }
+      );
+
+      activeFirestoreUserIdsRef.current = new Set(reconciled.activeCloudIds);
+
+      if (reconciled.revivedUserIds.length > 0) {
+        const revivedSet = new Set(reconciled.revivedUserIds);
+        const nextDel = deletedUserIdsRef.current.filter((id) => !revivedSet.has(id));
+        deletedUserIdsRef.current = nextDel;
+        setDeletedUserIds(nextDel);
+        try {
+          localStorage.setItem('filmstudio_deleted_user_ids_v1', JSON.stringify(nextDel));
+        } catch {
+          // Ignore storage errors
+        }
+      }
+
+      const prevUsers = createdTeamUsersRef.current;
+      if (JSON.stringify(prevUsers) !== JSON.stringify(reconciled.users)) {
+        createdTeamUsersRef.current = reconciled.users;
+        setCreatedTeamUsers(reconciled.users);
+        try {
+          localStorage.setItem(
+            'filmstudio_created_team_users_v1',
+            JSON.stringify(reconciled.users)
+          );
+        } catch {
+          // Ignore storage errors
+        }
+        if (cloudUsers.length > 0) {
+          fetch('/api/team-users', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ users: reconciled.users }),
+          }).catch(() => {});
+        }
+      }
+
+      if (reconciled.toUploadToCloud.length > 0) {
+        enqueueUserUploads(reconciled.toUploadToCloud);
+      }
+    });
+
+    const unsubKeys = subscribeToMasterAccessKeysFromFirestore(activeAuthUser, (cloudKeys) => {
+      const prevKeys = accessKeysRef.current;
+      const mergedRes = mergeSyncedMasterAccessKeys({
+        localKeys: prevKeys,
+        serverKeys: cloudKeys,
+        localDeletedCodes: deletedKeyCodesRef.current,
+        serverDeletedCodes: [],
+      });
+
+      if (mergedRes.keys.length > 0 && JSON.stringify(prevKeys) !== JSON.stringify(mergedRes.keys)) {
+        accessKeysRef.current = mergedRes.keys;
+        setAccessKeys(mergedRes.keys);
+        try {
+          localStorage.setItem(
+            'filmstudio_master_access_keys_v1',
+            JSON.stringify(mergedRes.keys)
+          );
+        } catch {
+          // Ignore storage errors
+        }
+        if (cloudKeys.length > 0) {
+          fetch('/api/team-keys', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ keys: mergedRes.keys }),
+          }).catch(() => {});
+        }
+      }
+
+      if (mergedRes.missingOnServer.length > 0) {
+        const keysToPush = mergedRes.missingOnServer;
+        keyBackfillChain = keyBackfillChain.then(async () => {
+          for (const k of keysToPush) {
+            if (isCancelled) return;
+            const code = k.keyCode.trim().toUpperCase();
+            if (!code || backfilledFirestoreKeysRef.current.has(code)) continue;
+            backfilledFirestoreKeysRef.current.add(code);
+            const ok = await saveMasterAccessKeyToFirestore(activeAuthUser, k).catch(() => false);
+            if (!ok) {
+              backfilledFirestoreKeysRef.current.delete(code);
+            }
+          }
+        });
+      }
+    });
+
+    const unsubPresets = subscribeToPermissionPresetsFromFirestore(activeAuthUser, (cloudPresets) => {
+      let presetsToPush: CustomPermissionPreset[] = [];
+      setPermissionPresets((prev) => {
+        const merged = mergePermissionPresets(prev, cloudPresets, deletedPresetIdsRef.current);
+        const cloudIds = new Set(cloudPresets.map((p) => p.id));
+        presetsToPush = merged.filter((p) => !p.isSystemDefault && !cloudIds.has(p.id));
+
+        const changed = JSON.stringify(prev) !== JSON.stringify(merged);
+        if (changed) {
+          try {
+            localStorage.setItem('filmstudio_permission_presets_v1', JSON.stringify(merged));
+          } catch {
+            // Ignore storage errors
+          }
+          if (cloudPresets.length > 0) {
+            fetch('/api/permission-presets', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ presets: merged }),
+            }).catch(() => {});
+          }
+          return merged;
+        }
+        return prev;
+      });
+
+      if (presetsToPush.length > 0) {
+        const queued = presetsToPush;
+        presetBackfillChain = presetBackfillChain.then(async () => {
+          for (const p of queued) {
+            if (isCancelled) return;
+            if (backfilledFirestorePresetsRef.current.has(p.id)) continue;
+            backfilledFirestorePresetsRef.current.add(p.id);
+            const ok = await savePermissionPresetToFirestore(activeAuthUser, p).catch(() => false);
+            if (!ok) {
+              backfilledFirestorePresetsRef.current.delete(p.id);
+            }
+          }
+        });
+      }
+    });
+
+    return () => {
+      isCancelled = true;
+      unsubUsers();
+      unsubKeys();
+      unsubPresets();
+    };
+  }, [driveUser?.uid, driveUser?.email, firebaseAuthReadyTick]);
 
   // Debounced live push to Firestore when Master or an active Team Member edits workspace data
   useEffect(() => {
@@ -5135,6 +5464,7 @@ export default function App() {
             (p) => p && p.id && !nextDeletedProjectIds.includes(String(p.id).trim())
           );
       setProjects(finalProjects);
+      syncReconciledKeysAndUsers(finalProjects, nextDeletedProjectIds);
       if (isExplicitRestore) {
         setCurrentProjectId((prevId) => {
           if (!prevId) return prevId;
@@ -5446,12 +5776,9 @@ export default function App() {
     }
   };
 
-  // Auto-check Google Drive workspace backup when opening Drive & Cloud Sync while signed in
+  // Auto-check Google Drive workspace backup as soon as Master single Google Sign-In session is active
   useEffect(() => {
-    const isDrivePanelOpen =
-      driveModalOpen || (activeView === 'settings' && settingsTab === 'admin');
     if (
-      isDrivePanelOpen &&
       driveUser &&
       !needsDriveAuth &&
       !cloudFileInfo &&
@@ -5462,9 +5789,6 @@ export default function App() {
       void handleCheckCloudBackup();
     }
   }, [
-    driveModalOpen,
-    activeView,
-    settingsTab,
     driveUser,
     needsDriveAuth,
     cloudFileInfo,
@@ -5489,6 +5813,11 @@ export default function App() {
 
         setDriveUser(res.user);
         setNeedsDriveAuth(false);
+        const liveNow = isFirebaseCloudSyncActive();
+        setIsCloudSyncLive(liveNow);
+        if (liveNow) {
+          setFirebaseAuthReadyTick((t) => t + 1);
+        }
         const masterSession: ActiveTeamUserSession = {
           userId: 'MASTER-01',
           displayName: res.user.displayName || 'Dhinakaran',
@@ -5509,7 +5838,9 @@ export default function App() {
           // Ignore storage errors
         }
         showToast(
-          `Signed in as Master Account (${res.user.email}) — Studio & Profile updated!`,
+          liveNow
+            ? `Signed in as Master Account (${res.user.email}) — Cloud Sync Active across Mobile & Desktop!`
+            : `Signed in as Master Account (${res.user.email}) — Studio & Profile updated!`,
           'success'
         );
         if (showLoginScreen) {
@@ -5519,12 +5850,20 @@ export default function App() {
         await handleCheckCloudBackup(res.accessToken);
         return { valid: true };
       }
-      return { valid: false };
+      const cancelledMsg =
+        'Google Sign-In was cancelled before completion. Click Sign in with Google whenever you are ready.';
+      showToast(cancelledMsg, 'warn');
+      return { valid: false, error: cancelledMsg };
     } catch (err: any) {
       const rawMsg = String(err?.message || '');
       if (rawMsg.startsWith('UNAUTHORIZED_MASTER:')) {
         const cleanError = rawMsg.replace('UNAUTHORIZED_MASTER:', '').trim();
         showToast(cleanError, 'error');
+        return { valid: false, error: cleanError };
+      }
+      if (rawMsg.startsWith('POPUP_BLOCKED:')) {
+        const cleanError = rawMsg.replace('POPUP_BLOCKED:', '').trim();
+        showToast(cleanError, 'warn');
         return { valid: false, error: cleanError };
       }
       const fallbackError =
@@ -5540,6 +5879,7 @@ export default function App() {
     await logoutGoogle();
     setDriveUser(null);
     setNeedsDriveAuth(true);
+    setIsCloudSyncLive(false);
     setTeamMemberRecord(null);
     setSharedWorkspaceDoc(null);
     setCloudFileInfo(null);
@@ -5610,6 +5950,7 @@ export default function App() {
         buildCurrentWorkspacePayload(),
         sharedWorkspaceDoc
       );
+      await saveMasterAccessKeyToFirestore(driveUser, newRecord).catch(() => {});
       showToast(
         `Team Access Key "${savedKey}" saved & linked to ${newRecord.projectIds.length} project(s)!`,
         'success'
@@ -5642,6 +5983,7 @@ export default function App() {
         };
         return updatedKey;
       });
+      accessKeysRef.current = next;
       try {
         localStorage.setItem('filmstudio_master_access_keys_v1', JSON.stringify(next));
       } catch {}
@@ -5655,6 +5997,9 @@ export default function App() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ key: keyToSave }),
       }).catch(() => {});
+      if (driveUser && isMasterAdminEmail(driveUser.email)) {
+        saveMasterAccessKeyToFirestore(driveUser, keyToSave).catch(() => {});
+      }
 
       // Propagate updated project links to all users assigned this Access Key
       setCreatedTeamUsers((prevUsers) => {
@@ -5664,6 +6009,7 @@ export default function App() {
           keyToSave.projectIds
         );
         if (propagated !== prevUsers) {
+          createdTeamUsersRef.current = propagated;
           try {
             localStorage.setItem(
               'filmstudio_created_team_users_v1',
@@ -5700,10 +6046,12 @@ export default function App() {
         updatedKey = {
           ...k,
           active: !k.active,
+          status: !k.active ? 'active' : 'revoked',
           updatedAtIso: new Date().toISOString(),
         };
         return updatedKey;
       });
+      accessKeysRef.current = next;
       try {
         localStorage.setItem('filmstudio_master_access_keys_v1', JSON.stringify(next));
       } catch {}
@@ -5716,6 +6064,9 @@ export default function App() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ key: keyToSave }),
       }).catch(() => {});
+      if (driveUser && isMasterAdminEmail(driveUser.email)) {
+        saveMasterAccessKeyToFirestore(driveUser, keyToSave).catch(() => {});
+      }
       showToast(
         `Access Key ${keyToSave.keyCode} is now ${keyToSave.active ? 'ACTIVE' : 'REVOKED'}`,
         keyToSave.active ? 'success' : 'warn'
@@ -5728,6 +6079,7 @@ export default function App() {
     setDeletedKeyCodes((prev) => Array.from(new Set([...prev, cleanCode])));
     setAccessKeys((prev) => {
       const next = prev.filter((k) => k.keyCode.toUpperCase() !== cleanCode);
+      accessKeysRef.current = next;
       try {
         localStorage.setItem('filmstudio_master_access_keys_v1', JSON.stringify(next));
       } catch {}
@@ -5736,6 +6088,9 @@ export default function App() {
     fetch(`/api/team-keys/${encodeURIComponent(cleanCode)}`, {
       method: 'DELETE',
     }).catch(() => {});
+    if (driveUser && isMasterAdminEmail(driveUser.email)) {
+      deleteMasterAccessKeyFromFirestore(driveUser, cleanCode).catch(() => {});
+    }
     showToast(`Deleted Team Access Key ${cleanCode}`, 'warn');
   };
 
@@ -5827,7 +6182,16 @@ export default function App() {
     setIsTeamBusy(true);
     try {
       const cleanNewId = newAccount.userId.trim().toUpperCase();
-      setDeletedUserIds((prev) => prev.filter((id) => id !== cleanNewId));
+      recentlyDeletedFirestoreUserIdsRef.current.delete(cleanNewId);
+      const previousAccount = createdTeamUsersRef.current.find(
+        (u) => u.userId.toUpperCase() === cleanNewId
+      );
+
+      setDeletedUserIds((prev) => {
+        const nextDel = prev.filter((id) => id !== cleanNewId);
+        deletedUserIdsRef.current = nextDel;
+        return nextDel;
+      });
       try {
         const rawDel = localStorage.getItem('filmstudio_deleted_user_ids_v1');
         if (rawDel) {
@@ -5841,36 +6205,63 @@ export default function App() {
         // Ignore storage error
       }
 
-      setCreatedTeamUsers((prev) => {
-        const next = [
-          newAccount,
-          ...prev.filter(
-            (u) => u.userId.toUpperCase() !== cleanNewId
-          ),
-        ];
-        try {
-          localStorage.setItem('filmstudio_created_team_users_v1', JSON.stringify(next));
-        } catch {}
-        return next;
-      });
+      const nextUsersList = [
+        newAccount,
+        ...createdTeamUsersRef.current.filter(
+          (u) => u.userId.toUpperCase() !== cleanNewId
+        ),
+      ];
+      createdTeamUsersRef.current = nextUsersList;
+      setCreatedTeamUsers(nextUsersList);
+      try {
+        localStorage.setItem('filmstudio_created_team_users_v1', JSON.stringify(nextUsersList));
+      } catch {}
 
-      fetch('/api/team-users', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ user: newAccount }),
-      }).catch(() => {});
-
-      if (selectedPresetForUser && !selectedPresetForUser.isSystemDefault) {
-        fetch('/api/permission-presets', {
+      const syncTasks: Promise<unknown>[] = [
+        fetch('/api/team-users', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ preset: selectedPresetForUser }),
-        }).catch(() => {});
+          body: JSON.stringify({ user: newAccount }),
+        }).then((r) => r.ok),
+      ];
+
+      if (selectedPresetForUser && !selectedPresetForUser.isSystemDefault) {
+        syncTasks.push(
+          fetch('/api/permission-presets', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ preset: selectedPresetForUser }),
+          }).catch(() => false)
+        );
       }
 
-      if (driveUser && isMasterAdminEmail(driveUser.email)) {
-        saveTeamUserCredentialToFirestore(driveUser, newAccount).catch(() => {});
+      let firestoreSaved = false;
+      let firestoreFailReason: string | undefined;
+      const effectiveCloudUser = sharedFirebaseAuth.currentUser || driveUser;
+      if (effectiveCloudUser && isMasterAdminEmail(effectiveCloudUser.email)) {
+        syncTasks.push(
+          syncTeamUserCredentialToFirestoreWithStatus(
+            effectiveCloudUser,
+            newAccount,
+            previousAccount
+          ).then((res) => {
+            firestoreSaved = res.ok;
+            firestoreFailReason = res.reason;
+            return res.ok;
+          })
+        );
+        if (selectedPresetForUser && !selectedPresetForUser.isSystemDefault) {
+          syncTasks.push(
+            savePermissionPresetToFirestore(effectiveCloudUser, selectedPresetForUser).catch(
+              () => false
+            )
+          );
+        }
+      } else {
+        firestoreFailReason = 'not_google_signed_in';
       }
+
+      await Promise.allSettled(syncTasks);
 
       if (
         activeTeamSession &&
@@ -5904,16 +6295,24 @@ export default function App() {
       );
 
       navigator.clipboard?.writeText(loginLink)?.catch(() => {});
-      showToast(
-        `Created ${isGuest ? 'Guest User' : 'Team User'} ${newAccount.displayName} (${
-          newAccount.userId
-        } • ${
-          isGuest
-            ? `100% Read-Only • Expires ${newAccount.expiresAtIso}`
-            : (TEAM_PERMISSION_SPECS[newAccount.permission] || TEAM_PERMISSION_SPECS.view).label
-        })`,
-        'success'
-      );
+      if (firestoreSaved) {
+        showToast(
+          `Saved ${isGuest ? 'Guest User' : 'Team User'} ${newAccount.displayName} (${
+            newAccount.userId
+          }) • Synced to Cloud (Mobile & Desktop)`,
+          'success'
+        );
+      } else if (firestoreFailReason === 'not_google_signed_in') {
+        showToast(
+          `Saved ${newAccount.displayName} (${newAccount.userId}) on THIS device only — tap "Connect Google for Cloud Sync" to sync across Mobile & Desktop.`,
+          'warn'
+        );
+      } else {
+        showToast(
+          `Saved ${newAccount.displayName} (${newAccount.userId}) locally, but Cloud Sync failed (${firestoreFailReason || 'network error'}).`,
+          'warn'
+        );
+      }
       return { user: newAccount, loginLink, emailDraft };
     } finally {
       setIsTeamBusy(false);
@@ -5925,6 +6324,7 @@ export default function App() {
     permission: TeamPermissionLevel,
     presetOverride?: { id: string; name: string }
   ) => {
+    const cleanUid = String(userId || '').trim().toUpperCase();
     const presetIdMap: Record<TeamPermissionLevel, string> = {
       view: 'perm-level-1',
       comment: 'perm-level-2',
@@ -5942,45 +6342,58 @@ export default function App() {
       (TEAM_PERMISSION_SPECS[resolvedPermission] || TEAM_PERMISSION_SPECS.view).label;
     const presetSnapshot = buildAssignedPresetSnapshot(matchedPreset);
 
+    const effectiveCloudUser = sharedFirebaseAuth.currentUser || driveUser;
     if (matchedPreset && !matchedPreset.isSystemDefault) {
       fetch('/api/permission-presets', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ preset: matchedPreset }),
       }).catch(() => {});
+      if (effectiveCloudUser && isMasterAdminEmail(effectiveCloudUser.email)) {
+        savePermissionPresetToFirestore(effectiveCloudUser, matchedPreset).catch(() => {});
+      }
     }
 
-    setCreatedTeamUsers((prev) => {
-      const next = prev.map((u) => {
-        if (String(u?.userId || '').toUpperCase() !== String(userId || '').toUpperCase()) return u;
-        const updated: TeamUserAccount = {
-          ...u,
-          permission: resolvedPermission,
-          permissionPresetId: resolvedPresetId,
-          permissionPresetName: resolvedPresetName,
-          assignedPresetSnapshot: presetSnapshot,
-          updatedAtIso: new Date().toISOString(),
-        };
-        fetch('/api/team-users', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ user: updated }),
-        }).catch(() => {});
-        if (driveUser && isMasterAdminEmail(driveUser.email)) {
-          saveTeamUserCredentialToFirestore(driveUser, updated).catch(() => {});
-        }
-        return updated;
-      });
-      try {
-        localStorage.setItem('filmstudio_created_team_users_v1', JSON.stringify(next));
-      } catch {
-        // Ignore storage errors
-      }
-      return next;
-    });
+    const previousAccount = createdTeamUsersRef.current.find(
+      (u) => String(u?.userId || '').trim().toUpperCase() === cleanUid
+    );
+    if (!previousAccount) return;
+
+    const updatedAccount: TeamUserAccount = {
+      ...previousAccount,
+      permission: resolvedPermission,
+      permissionPresetId: resolvedPresetId,
+      permissionPresetName: resolvedPresetName,
+      assignedPresetSnapshot: presetSnapshot,
+      updatedAtIso: new Date().toISOString(),
+    };
+    const nextUsers = createdTeamUsersRef.current.map((u) =>
+      String(u?.userId || '').trim().toUpperCase() === cleanUid ? updatedAccount : u
+    );
+    createdTeamUsersRef.current = nextUsers;
+    setCreatedTeamUsers(nextUsers);
+    try {
+      localStorage.setItem('filmstudio_created_team_users_v1', JSON.stringify(nextUsers));
+    } catch {
+      // Ignore storage errors
+    }
+
+    fetch('/api/team-users', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ user: updatedAccount }),
+    }).catch(() => {});
+    if (effectiveCloudUser && isMasterAdminEmail(effectiveCloudUser.email)) {
+      void syncTeamUserCredentialToFirestoreWithStatus(
+        effectiveCloudUser,
+        updatedAccount,
+        previousAccount
+      );
+    }
+
     if (
       activeTeamSession &&
-      activeTeamSession.userId.toUpperCase() === userId.toUpperCase()
+      activeTeamSession.userId.toUpperCase() === cleanUid
     ) {
       setActiveTeamSession({
         ...activeTeamSession,
@@ -5991,7 +6404,7 @@ export default function App() {
       });
     }
     showToast(
-      `Updated ${userId} permission to ${resolvedPresetName}`,
+      `Updated ${cleanUid} permission to ${resolvedPresetName}`,
       'success'
     );
   };
@@ -6007,36 +6420,48 @@ export default function App() {
         ? matchedKey.projectIds
         : projects.map((p) => p.id);
 
-    let updatedAccount: TeamUserAccount | null = null;
-    setCreatedTeamUsers((prev) => {
-      const next = prev.map((u) => {
-        if (u.userId.toUpperCase() !== cleanUid) return u;
-        updatedAccount = {
-          ...u,
-          accessKey: cleanKey,
-          allowedProjectIds,
-          updatedAtIso: new Date().toISOString(),
-        };
-        return updatedAccount;
-      });
-      try {
-        localStorage.setItem('filmstudio_created_team_users_v1', JSON.stringify(next));
-      } catch {
-        // Ignore storage errors
-      }
-      return next;
-    });
+    const previousAccount = createdTeamUsersRef.current.find(
+      (u) => u.userId.trim().toUpperCase() === cleanUid
+    );
+    if (!previousAccount) return;
 
-    if (updatedAccount) {
-      const accountToSync: TeamUserAccount = updatedAccount;
-      fetch('/api/team-users', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ user: accountToSync }),
-      }).catch(() => {});
-      if (driveUser && isMasterAdminEmail(driveUser.email)) {
-        saveTeamUserCredentialToFirestore(driveUser, accountToSync).catch(() => {});
-      }
+    const updatedAccount: TeamUserAccount = {
+      ...previousAccount,
+      accessKey: cleanKey,
+      allowedProjectIds,
+      updatedAtIso: new Date().toISOString(),
+    };
+    const nextUsers = createdTeamUsersRef.current.map((u) =>
+      u.userId.trim().toUpperCase() === cleanUid ? updatedAccount : u
+    );
+    createdTeamUsersRef.current = nextUsers;
+    setCreatedTeamUsers(nextUsers);
+    try {
+      localStorage.setItem('filmstudio_created_team_users_v1', JSON.stringify(nextUsers));
+    } catch {
+      // Ignore storage errors
+    }
+
+    fetch('/api/team-users', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ user: updatedAccount }),
+    }).catch(() => {});
+
+    const effectiveCloudUser = sharedFirebaseAuth.currentUser || driveUser;
+    if (effectiveCloudUser && isMasterAdminEmail(effectiveCloudUser.email)) {
+      void syncTeamUserCredentialToFirestoreWithStatus(
+        effectiveCloudUser,
+        updatedAccount,
+        previousAccount
+      ).then((res) => {
+        if (!res.ok && res.reason !== 'not_google_signed_in') {
+          showToast(
+            `Key "${cleanKey}" saved locally for ${cleanUid}, but Cloud Sync failed (${res.reason}).`,
+            'warn'
+          );
+        }
+      });
     }
 
     if (
@@ -6053,33 +6478,48 @@ export default function App() {
   };
 
   const handleToggleTeamUserStatus = (userId: string) => {
-    let nextStateLabel = 'active';
-    setCreatedTeamUsers((prev) =>
-      prev.map((u) => {
-        if (u.userId.toUpperCase() !== userId.toUpperCase()) return u;
-        const nextStatus: 'active' | 'suspended' =
-          u.status === 'active' ? 'suspended' : 'active';
-        nextStateLabel = nextStatus;
-        const updated = {
-          ...u,
-          status: nextStatus,
-          updatedAtIso: new Date().toISOString(),
-        };
-        fetch('/api/team-users', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ user: updated }),
-        }).catch(() => {});
-        if (driveUser && isMasterAdminEmail(driveUser.email)) {
-          saveTeamUserCredentialToFirestore(driveUser, updated).catch(() => {});
-        }
-        return updated;
-      })
+    const cleanUid = userId.trim().toUpperCase();
+    const previousAccount = createdTeamUsersRef.current.find(
+      (u) => u.userId.trim().toUpperCase() === cleanUid
     );
+    if (!previousAccount) return;
+
+    const nextStatus: 'active' | 'suspended' =
+      previousAccount.status === 'active' ? 'suspended' : 'active';
+    const updatedAccount: TeamUserAccount = {
+      ...previousAccount,
+      status: nextStatus,
+      updatedAtIso: new Date().toISOString(),
+    };
+    const nextUsers = createdTeamUsersRef.current.map((u) =>
+      u.userId.trim().toUpperCase() === cleanUid ? updatedAccount : u
+    );
+    createdTeamUsersRef.current = nextUsers;
+    setCreatedTeamUsers(nextUsers);
+    try {
+      localStorage.setItem('filmstudio_created_team_users_v1', JSON.stringify(nextUsers));
+    } catch {
+      // Ignore storage errors
+    }
+
+    fetch('/api/team-users', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ user: updatedAccount }),
+    }).catch(() => {});
+    const effectiveCloudUser = sharedFirebaseAuth.currentUser || driveUser;
+    if (effectiveCloudUser && isMasterAdminEmail(effectiveCloudUser.email)) {
+      void syncTeamUserCredentialToFirestoreWithStatus(
+        effectiveCloudUser,
+        updatedAccount,
+        previousAccount
+      );
+    }
+
     if (
       activeTeamSession &&
-      activeTeamSession.userId.toUpperCase() === userId.toUpperCase() &&
-      nextStateLabel === 'suspended'
+      activeTeamSession.userId.toUpperCase() === cleanUid &&
+      nextStatus === 'suspended'
     ) {
       setActiveTeamSession(null);
       setShowLoginScreen(true);
@@ -6090,49 +6530,70 @@ export default function App() {
       }
     }
     showToast(
-      `User ${userId} is now ${nextStateLabel.toUpperCase()}`,
-      nextStateLabel === 'active' ? 'success' : 'warn'
+      `User ${cleanUid} is now ${nextStatus.toUpperCase()}`,
+      nextStatus === 'active' ? 'success' : 'warn'
     );
   };
 
   const handleResetTeamUserPassword = (userId: string): TeamUserAccount | null => {
-    const newTemp = generateTemporaryPassword();
-    let updatedAccount: TeamUserAccount | null = null;
-    setCreatedTeamUsers((prev) =>
-      prev.map((u) => {
-        if (u.userId.toUpperCase() !== userId.toUpperCase()) return u;
-        updatedAccount = {
-          ...u,
-          tempPassword: newTemp,
-          passwordHash: hashTeamPassword(u.userId, newTemp),
-          mustChangePassword: true,
-          updatedAtIso: new Date().toISOString(),
-        };
-        fetch('/api/team-users', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ user: updatedAccount }),
-        }).catch(() => {});
-        if (driveUser && isMasterAdminEmail(driveUser.email)) {
-          saveTeamUserCredentialToFirestore(driveUser, updatedAccount).catch(
-            () => {}
-          );
-        }
-        return updatedAccount;
-      })
+    const cleanUid = userId.trim().toUpperCase();
+    const previousAccount = createdTeamUsersRef.current.find(
+      (u) => u.userId.trim().toUpperCase() === cleanUid
     );
-    if (updatedAccount) {
-      showToast(
-        `Reset password for ${userId} to "${newTemp}"`,
-        'success'
+    if (!previousAccount) return null;
+
+    const newTemp = generateTemporaryPassword();
+    const updatedAccount: TeamUserAccount = {
+      ...previousAccount,
+      tempPassword: newTemp,
+      passwordHash: hashTeamPassword(previousAccount.userId, newTemp),
+      mustChangePassword: true,
+      updatedAtIso: new Date().toISOString(),
+    };
+    const nextUsers = createdTeamUsersRef.current.map((u) =>
+      u.userId.trim().toUpperCase() === cleanUid ? updatedAccount : u
+    );
+    createdTeamUsersRef.current = nextUsers;
+    setCreatedTeamUsers(nextUsers);
+    try {
+      localStorage.setItem('filmstudio_created_team_users_v1', JSON.stringify(nextUsers));
+    } catch {
+      // Ignore storage errors
+    }
+
+    fetch('/api/team-users', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ user: updatedAccount }),
+    }).catch(() => {});
+    const effectiveCloudUser = sharedFirebaseAuth.currentUser || driveUser;
+    if (effectiveCloudUser && isMasterAdminEmail(effectiveCloudUser.email)) {
+      void syncTeamUserCredentialToFirestoreWithStatus(
+        effectiveCloudUser,
+        updatedAccount,
+        previousAccount
       );
     }
+
+    showToast(
+      `Reset password for ${cleanUid} to "${newTemp}"`,
+      'success'
+    );
     return updatedAccount;
   };
 
   const handleDeleteTeamUserAccount = (userId: string) => {
     const cleanId = userId.trim().toUpperCase();
-    setDeletedUserIds((prev) => Array.from(new Set([...prev, cleanId])));
+    const prevAccount = createdTeamUsersRef.current.find(
+      (u) => u.userId.toUpperCase() === cleanId
+    );
+    recentlyDeletedFirestoreUserIdsRef.current.set(cleanId, Date.now());
+    activeFirestoreUserIdsRef.current.delete(cleanId);
+    setDeletedUserIds((prev) => {
+      const next = Array.from(new Set([...prev, cleanId]));
+      deletedUserIdsRef.current = next;
+      return next;
+    });
     try {
       const rawCur = localStorage.getItem('filmstudio_deleted_user_ids_v1');
       const curDel = rawCur ? JSON.parse(rawCur) : [];
@@ -6145,9 +6606,14 @@ export default function App() {
       );
     } catch {}
 
-    setCreatedTeamUsers((prev) =>
-      prev.filter((u) => u.userId.toUpperCase() !== cleanId)
+    const nextUsers = createdTeamUsersRef.current.filter(
+      (u) => u.userId.toUpperCase() !== cleanId
     );
+    createdTeamUsersRef.current = nextUsers;
+    setCreatedTeamUsers(nextUsers);
+    try {
+      localStorage.setItem('filmstudio_created_team_users_v1', JSON.stringify(nextUsers));
+    } catch {}
     if (
       activeTeamSession &&
       activeTeamSession.userId.toUpperCase() === cleanId
@@ -6163,8 +6629,9 @@ export default function App() {
     fetch(`/api/team-users/${encodeURIComponent(cleanId)}`, {
       method: 'DELETE',
     }).catch(() => {});
-    if (driveUser && isMasterAdminEmail(driveUser.email)) {
-      deleteTeamUserCredentialFromFirestore(driveUser, cleanId).catch(() => {});
+    const effectiveCloudUser = sharedFirebaseAuth.currentUser || driveUser;
+    if (effectiveCloudUser && isMasterAdminEmail(effectiveCloudUser.email)) {
+      deleteTeamUserCredentialFromFirestore(effectiveCloudUser, cleanId, prevAccount).catch(() => {});
     }
     showToast(`Deleted user ${cleanId}`, 'warn');
   };
@@ -6222,13 +6689,20 @@ export default function App() {
       ...preset,
       updatedAtIso: new Date().toISOString(),
     };
-    setDeletedPresetIds((prev) => prev.filter((id) => id !== stampedPreset.id));
+    setDeletedPresetIds((prev) => {
+      const next = prev.filter((id) => id !== stampedPreset.id);
+      deletedPresetIdsRef.current = next;
+      return next;
+    });
 
     fetch('/api/permission-presets', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ preset: stampedPreset }),
     }).catch(() => {});
+    if (driveUser && isMasterAdminEmail(driveUser.email)) {
+      savePermissionPresetToFirestore(driveUser, stampedPreset).catch(() => {});
+    }
 
     setPermissionPresets((prev) => {
       const exists = prev.some((p) => p.id === stampedPreset.id);
@@ -6245,8 +6719,9 @@ export default function App() {
           usersPrev,
           teamGroups,
           next,
-          accessKeys
+          accessKeysRef.current
         );
+        createdTeamUsersRef.current = synced;
         try {
           localStorage.setItem(
             'filmstudio_created_team_users_v1',
@@ -6275,7 +6750,11 @@ export default function App() {
   };
 
   const handleDeletePermissionPreset = (presetId: string) => {
-    setDeletedPresetIds((prev) => Array.from(new Set([...prev, presetId])));
+    setDeletedPresetIds((prev) => {
+      const next = Array.from(new Set([...prev, presetId]));
+      deletedPresetIdsRef.current = next;
+      return next;
+    });
     setPermissionPresets((prev) => {
       const next = prev.filter((p) => p.id !== presetId);
       try {
@@ -6288,10 +6767,14 @@ export default function App() {
     fetch(`/api/permission-presets/${encodeURIComponent(presetId)}`, {
       method: 'DELETE',
     }).catch(() => {});
+    if (driveUser && isMasterAdminEmail(driveUser.email)) {
+      deletePermissionPresetFromFirestore(driveUser, presetId).catch(() => {});
+    }
     showToast('Deleted custom permission role', 'warn');
   };
 
   const handleSaveChangesAndRefresh = () => {
+    const latestKeys = accessKeysRef.current;
     fetch('/api/permission-presets', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -6301,16 +6784,32 @@ export default function App() {
     fetch('/api/team-keys', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ keys: accessKeys, forceOverwrite: true }),
+      body: JSON.stringify({ keys: latestKeys, forceOverwrite: true }),
     }).catch(() => {});
 
+    if (driveUser && isMasterAdminEmail(driveUser.email)) {
+      latestKeys.forEach((k) => {
+        saveMasterAccessKeyToFirestore(driveUser, k).catch(() => {});
+      });
+      permissionPresets
+        .filter((p) => !p.isSystemDefault)
+        .forEach((p) => {
+          savePermissionPresetToFirestore(driveUser, p).catch(() => {});
+        });
+    }
+
     setCreatedTeamUsers((prev) => {
+      const sourceUsers =
+        createdTeamUsersRef.current.length >= prev.length
+          ? createdTeamUsersRef.current
+          : prev;
       const synced = syncTeamUsersWithGroupsAndPresets(
-        prev,
+        sourceUsers,
         teamGroups,
         permissionPresets,
-        accessKeys
+        latestKeys
       );
+      createdTeamUsersRef.current = synced;
       try {
         localStorage.setItem(
           'filmstudio_created_team_users_v1',
@@ -6320,7 +6819,11 @@ export default function App() {
         // Ignore storage errors
       }
       const activeIds = new Set(synced.map((u) => u.userId.trim().toUpperCase()));
-      setDeletedUserIds((prev) => prev.filter((id) => !activeIds.has(id)));
+      setDeletedUserIds((prevDel) => {
+        const nextDel = prevDel.filter((id) => !activeIds.has(id));
+        deletedUserIdsRef.current = nextDel;
+        return nextDel;
+      });
       try {
         const rawDel = localStorage.getItem('filmstudio_deleted_user_ids_v1');
         if (rawDel) {
@@ -6338,11 +6841,6 @@ export default function App() {
         body: JSON.stringify({ users: synced, forceOverwrite: true }),
       }).catch(() => {});
 
-      synced.forEach((u) => {
-        if (driveUser && isMasterAdminEmail(driveUser.email)) {
-          saveTeamUserCredentialToFirestore(driveUser, u).catch(() => {});
-        }
-      });
       if (activeTeamSession) {
         const currentAccount = synced.find(
           (u) => u.userId.toUpperCase() === activeTeamSession.userId.toUpperCase()
@@ -6366,37 +6864,289 @@ export default function App() {
       }
       return synced;
     });
-    showToast(
-      'Changes saved & refreshed! All user credentials, custom roles, and permissions are synced.',
-      'success'
-    );
+
+    const latestUsersSnapshot = createdTeamUsersRef.current;
+    if (isFirebaseCloudSyncActive() && sharedFirebaseAuth.currentUser) {
+      void syncAllMasterUsersToFirestore(
+        sharedFirebaseAuth.currentUser,
+        latestUsersSnapshot
+      ).then((summary) => {
+        if (summary.failedCount > 0) {
+          showToast(
+            `Cloud Sync updated ${summary.syncedCount} user(s), ${summary.failedCount} failed (${summary.lastError || 'check connection'}).`,
+            'warn'
+          );
+        } else {
+          showToast(
+            `Synced ${summary.syncedCount} user(s), keys & roles to Cloud (Mobile & Desktop)!`,
+            'success'
+          );
+        }
+      });
+    } else {
+      showToast(
+        'Saved locally on this device. Tap "Connect Google for Cloud Sync" to sync across Mobile & Desktop.',
+        'warn'
+      );
+    }
   };
 
-  const handleLoginWithTeamCredentials = (input: {
+  const handleLoginWithTeamCredentials = async (input: {
     userId: string;
     password: string;
     accessKey: string;
+    accessKeyAutoFilled?: boolean;
   }) => {
     const cleanId = (input.userId || '').trim().toUpperCase();
-    if (deletedUserIds.includes(cleanId)) {
-      const err = `User ID "${cleanId}" was deleted by the Master Admin and cannot log in.`;
-      showToast(err, 'error');
-      return { valid: false, error: err };
+    const reviveDeletedUserIdLocally = (targetId: string) => {
+      if (!targetId) return;
+      if (deletedUserIdsRef.current.includes(targetId)) {
+        const filtered = deletedUserIdsRef.current.filter((id) => id !== targetId);
+        deletedUserIdsRef.current = filtered;
+        setDeletedUserIds(filtered);
+        try {
+          localStorage.setItem(
+            'filmstudio_deleted_user_ids_v1',
+            JSON.stringify(filtered)
+          );
+        } catch {
+          // Ignore storage errors
+        }
+      }
+    };
+
+    const attemptAuth = (
+      authInput: { userId: string; password: string; accessKey: string },
+      candidateUsers: TeamUserAccount[],
+      candidateKeys: MasterAccessKeyRecord[],
+      candidateDeletedIds: string[]
+    ) => {
+      const syncedUsers = syncTeamUsersWithGroupsAndPresets(
+        candidateUsers,
+        teamGroups,
+        permissionPresets,
+        candidateKeys
+      );
+      return authenticateTeamUserLogin(
+        authInput,
+        syncedUsers,
+        sharedWorkspaceDoc?.activeAccessKey,
+        candidateKeys,
+        candidateDeletedIds
+      );
+    };
+
+    let nextUsers = createdTeamUsersRef.current;
+    let nextKeys = accessKeysRef.current;
+    let nextDeletedIds = deletedUserIdsRef.current;
+    let effectiveAuthInput = input;
+    let cloudResolvedAccount: TeamUserAccount | null = null;
+
+    // 1. Cloud-first timestamp-safe verification (when online):
+    // Prevents a stale local "active" cache from letting a user suspended on another device
+    // log in, while still allowing a newer cloud reactivation or newer local suspension to win.
+    const isBrowserOnline =
+      typeof navigator === 'undefined' || navigator.onLine !== false;
+    if (isBrowserOnline && cleanId) {
+      try {
+        const activeCandidateKeys = nextKeys
+          .filter((k) => k.active !== false && k.status !== 'revoked')
+          .map((k) => k.keyCode);
+        const revokedKeys = nextKeys
+          .filter((k) => k.active === false || k.status === 'revoked')
+          .map((k) => k.keyCode);
+
+        const cloudAccount = await Promise.race<TeamUserAccount | null>([
+          verifyTeamUserLoginViaFirestore(input, {
+            candidateAccessKeys: activeCandidateKeys,
+            activeWorkspaceKey: sharedWorkspaceDoc?.activeAccessKey,
+            revokedAccessKeys: revokedKeys,
+          }),
+          new Promise<null>((resolve) => setTimeout(() => resolve(null), 2200)),
+        ]);
+
+        if (cloudAccount) {
+          cloudResolvedAccount = cloudAccount;
+          const cloudId = cloudAccount.userId.trim().toUpperCase();
+          const existingLocalUser = nextUsers.find(
+            (u) => (u.userId || '').trim().toUpperCase() === cloudId
+          );
+          const { account: authoritativeAccount, source } =
+            resolveAuthoritativeLoginUserAccount(existingLocalUser, cloudAccount);
+
+          if (source === 'cloud' && authoritativeAccount) {
+            reviveDeletedUserIdLocally(cloudId);
+            nextDeletedIds = nextDeletedIds.filter((id) => id !== cloudId);
+
+            const hydratedCloudAccount: TeamUserAccount = {
+              ...authoritativeAccount,
+              tempPassword: input.password.trim(),
+            };
+            nextUsers = [
+              hydratedCloudAccount,
+              ...nextUsers.filter((u) => (u.userId || '').trim().toUpperCase() !== cloudId),
+            ];
+            createdTeamUsersRef.current = nextUsers;
+            setCreatedTeamUsers(nextUsers);
+            try {
+              localStorage.setItem(
+                'filmstudio_created_team_users_v1',
+                JSON.stringify(nextUsers)
+              );
+            } catch {
+              // Ignore storage errors
+            }
+
+            // Cache verified cloud user onto current server instance too
+            fetch('/api/team-users', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ user: hydratedCloudAccount }),
+            }).catch(() => {});
+
+            const cloudKeyCode = (hydratedCloudAccount.accessKey || '').trim().toUpperCase();
+            if (
+              cloudKeyCode &&
+              !nextKeys.some((k) => k.keyCode.trim().toUpperCase() === cloudKeyCode)
+            ) {
+              const syntheticKey: MasterAccessKeyRecord = {
+                keyCode: cloudKeyCode,
+                label: `Team Access Key (${cloudKeyCode})`,
+                projectIds: hydratedCloudAccount.allowedProjectIds || [],
+                active: true,
+                status: 'active',
+                createdAtIso: hydratedCloudAccount.createdAtIso,
+                updatedAtIso: hydratedCloudAccount.updatedAtIso,
+              };
+              nextKeys = [...nextKeys, syntheticKey];
+              accessKeysRef.current = nextKeys;
+              setAccessKeys(nextKeys);
+            }
+
+            effectiveAuthInput = {
+              ...input,
+              accessKey:
+                input.accessKeyAutoFilled || !input.accessKey.trim()
+                  ? cloudKeyCode
+                  : input.accessKey,
+            };
+          }
+        }
+      } catch {
+        // Proceed with local/server validation if Firestore lookup fails
+      }
     }
 
-    const syncedUsers = syncTeamUsersWithGroupsAndPresets(
-      createdTeamUsers,
-      teamGroups,
-      permissionPresets,
-      accessKeys
+    let res = attemptAuth(
+      effectiveAuthInput,
+      nextUsers,
+      nextKeys,
+      nextDeletedIds
     );
-    const res = authenticateTeamUserLogin(
-      input,
-      syncedUsers,
-      sharedWorkspaceDoc?.activeAccessKey,
-      accessKeys,
-      deletedUserIds
+
+    // 2. Server cache fallback ONLY when not already definitively blocked as suspended/expired.
+    const matchedAfterPrimary = nextUsers.find(
+      (u) => (u.userId || '').trim().toUpperCase() === cleanId
     );
+    const isDefinitivelyLocked = Boolean(
+      matchedAfterPrimary &&
+        (matchedAfterPrimary.status === 'suspended' ||
+          isGuestUserExpired(matchedAfterPrimary))
+    );
+
+    if ((!res.valid || !res.session) && !isDefinitivelyLocked) {
+      try {
+        const [usersRes, keysRes] = await Promise.all([
+          fetch('/api/team-users', { cache: 'no-store' }),
+          fetch('/api/team-keys', { cache: 'no-store' }),
+        ]);
+
+        if (usersRes.ok && (usersRes.headers.get('content-type') || '').includes('application/json')) {
+          const usersJson = await usersRes.json().catch(() => null);
+          if (usersJson && Array.isArray(usersJson.users)) {
+            const serverDeleted: string[] = Array.isArray(usersJson.deletedUserIds)
+              ? usersJson.deletedUserIds.map((d: any) => String(d).trim().toUpperCase())
+              : [];
+            const serverHasActiveTarget =
+              Boolean(cleanId) &&
+              !serverDeleted.includes(cleanId) &&
+              usersJson.users.some(
+                (u: any) => String(u?.userId || '').trim().toUpperCase() === cleanId
+              );
+            if (serverHasActiveTarget) {
+              reviveDeletedUserIdLocally(cleanId);
+              nextDeletedIds = nextDeletedIds.filter((id) => id !== cleanId);
+            }
+            nextDeletedIds = Array.from(new Set([...nextDeletedIds, ...serverDeleted])).filter(
+              (id) => !(serverHasActiveTarget && id === cleanId)
+            );
+            const mergedUsersRes = mergeSyncedTeamUsers(
+              nextUsers,
+              usersJson.users,
+              nextDeletedIds,
+              { isMasterAdmin: false }
+            );
+            nextUsers = mergedUsersRes.users;
+            if (cloudResolvedAccount) {
+              const cloudId = cloudResolvedAccount.userId.trim().toUpperCase();
+              const mergedTarget = nextUsers.find(
+                (u) => (u.userId || '').trim().toUpperCase() === cloudId
+              );
+              const { account: authoritativeAfterServer, source } =
+                resolveAuthoritativeLoginUserAccount(mergedTarget, cloudResolvedAccount);
+              if (source === 'cloud' && authoritativeAfterServer) {
+                nextUsers = [
+                  { ...authoritativeAfterServer, tempPassword: input.password.trim() },
+                  ...nextUsers.filter((u) => (u.userId || '').trim().toUpperCase() !== cloudId),
+                ];
+              }
+            }
+            createdTeamUsersRef.current = nextUsers;
+            setCreatedTeamUsers(nextUsers);
+            if (mergedUsersRes.healedForServer && mergedUsersRes.healedForServer.length > 0) {
+              fetch('/api/team-users', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  users: mergedUsersRes.healedForServer,
+                  healAuthOnly: true,
+                }),
+              }).catch(() => {});
+            }
+          }
+        }
+
+        if (keysRes.ok && (keysRes.headers.get('content-type') || '').includes('application/json')) {
+          const keysJson = await keysRes.json().catch(() => null);
+          if (keysJson && Array.isArray(keysJson.keys)) {
+            const serverDeletedKeys: string[] = Array.isArray(keysJson.deletedKeyCodes)
+              ? keysJson.deletedKeyCodes
+                  .map((c: any) => String(c || '').trim().toUpperCase())
+                  .filter(Boolean)
+              : [];
+            const mergedKeysRes = mergeSyncedMasterAccessKeys({
+              localKeys: accessKeysRef.current,
+              serverKeys: keysJson.keys as MasterAccessKeyRecord[],
+              localDeletedCodes: deletedKeyCodesRef.current,
+              serverDeletedCodes: serverDeletedKeys,
+            });
+            if (mergedKeysRes.keys.length > 0) {
+              nextKeys = mergedKeysRes.keys;
+              accessKeysRef.current = nextKeys;
+              setAccessKeys(nextKeys);
+            }
+          }
+        }
+
+        const retryInput = effectiveAuthInput.accessKeyAutoFilled
+          ? { ...effectiveAuthInput, accessKey: '' }
+          : effectiveAuthInput;
+        res = attemptAuth(retryInput, nextUsers, nextKeys, nextDeletedIds);
+      } catch {
+        // Ignore network errors and keep primary validation result
+      }
+    }
+
     if (!res.valid || !res.session) {
       showToast(res.error || 'Invalid login credentials', 'error');
       return res;
@@ -6525,8 +7275,15 @@ export default function App() {
   const handleLogoutTeamSession = () => {
     setActiveTeamSession(null);
     setDriveModalOpen(false);
+    setActiveView('home');
+    setSettingsTab('general');
     setShowLoginScreen(true);
     setShowSplash(false);
+    try {
+      localStorage.removeItem('filmstudio_active_team_session_v1');
+    } catch {
+      // Ignore storage errors
+    }
     showToast('Signed out — returned to Login Page', 'warn');
   };
 
@@ -7018,12 +7775,15 @@ export default function App() {
     const pickedHandle = pendingDirHandleRef.current;
     pendingDirHandleRef.current = null;
 
-    setDeletedProjectIds((prev) => {
-      const next = prev.filter((id) => id !== newProj.id);
-      deletedProjectIdsRef.current = next;
-      return next;
-    });
-    setProjects((prev) => [...prev, newProj]);
+    const nextDeletedProjectIds = deletedProjectIdsRef.current.filter(
+      (id) => id !== newProj.id
+    );
+    deletedProjectIdsRef.current = nextDeletedProjectIds;
+    setDeletedProjectIds(nextDeletedProjectIds);
+    const nextProjectsList = [...projectsRef.current, newProj];
+    projectsRef.current = nextProjectsList;
+    setProjects(nextProjectsList);
+    syncReconciledKeysAndUsers(nextProjectsList, nextDeletedProjectIds);
     setRecentlyAddedProjectId(newProj.id);
     window.setTimeout(() => {
       setRecentlyAddedProjectId((cur) => (cur === newProj.id ? null : cur));
@@ -7770,6 +8530,7 @@ export default function App() {
         />
       )}
 
+      {!showLoginScreen && (
       <div
         className={`flex w-full h-[100dvh] max-h-[100dvh] min-h-0 overflow-hidden bg-[var(--bg)] text-[var(--txt)] ${
           !canCopyClipboard ? 'select-none' : ''
@@ -11707,6 +12468,7 @@ export default function App() {
                       accessKeys={accessKeys}
                       user={driveUser}
                       needsAuth={needsDriveAuth}
+                      isCloudSyncLive={isCloudSyncLive}
                       isLoggingIn={isDriveLoggingIn}
                       isSyncing={isDriveSyncing}
                       lastSyncedAt={lastDriveSyncTime}
@@ -13594,6 +14356,7 @@ export default function App() {
           accessKeys={accessKeys}
           user={driveUser}
           needsAuth={needsDriveAuth}
+          isCloudSyncLive={isCloudSyncLive}
           isLoggingIn={isDriveLoggingIn}
           isSyncing={isDriveSyncing}
           lastSyncedAt={lastDriveSyncTime}
@@ -13823,25 +14586,26 @@ export default function App() {
           onSelectItem={handleSelectCommandPaletteItem}
           darkMode={darkMode}
         />
-
-        {/* Toast Notification */}
-        {toast && (
-          <div className="fs-toast-pop fixed bottom-6 left-1/2 -translate-x-1/2 z-50 bg-[#172B4D] text-white px-4 py-2.5 rounded-full shadow-xl flex items-center gap-2 text-xs font-semibold">
-            <span
-              className="w-2 h-2 rounded-full"
-              style={{
-                background:
-                  toast.type === 'success'
-                    ? '#36B37E'
-                    : toast.type === 'error'
-                    ? '#FF5630'
-                    : '#2684FF',
-              }}
-            />
-            <span>{toast.msg}</span>
-          </div>
-        )}
       </div>
+      )}
+
+      {/* Toast Notification (mounted outside workspace shell so sign-out & login toasts remain visible) */}
+      {toast && (
+        <div className="fs-toast-pop fixed bottom-6 left-1/2 -translate-x-1/2 z-[60] bg-[#172B4D] text-white px-4 py-2.5 rounded-full shadow-xl flex items-center gap-2 text-xs font-semibold">
+          <span
+            className="w-2 h-2 rounded-full"
+            style={{
+              background:
+                toast.type === 'success'
+                  ? '#36B37E'
+                  : toast.type === 'error'
+                  ? '#FF5630'
+                  : '#2684FF',
+            }}
+          />
+          <span>{toast.msg}</span>
+        </div>
+      )}
     </>
   );
 }

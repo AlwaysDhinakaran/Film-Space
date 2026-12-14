@@ -33,7 +33,10 @@ interface LoginScreenProps {
     userId: string;
     password: string;
     accessKey: string;
-  }) => { valid: boolean; error: string; session?: ActiveTeamUserSession };
+    accessKeyAutoFilled?: boolean;
+  }) =>
+    | { valid: boolean; error: string; session?: ActiveTeamUserSession }
+    | Promise<{ valid: boolean; error: string; session?: ActiveTeamUserSession }>;
   onMasterCredentialsLogin: (input: {
     email: string;
     accessKeyOrPassword: string;
@@ -57,10 +60,12 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
 }) => {
   const [loginTab, setLoginTab] = useState<'team' | 'master'>(initialMode);
 
-  // Team User Login fields (User ID + Password + • Team Access Key created by Master)
+  // Team User Login fields (User ID + Password + optional Team Access Key created by Master)
   const [userId, setUserId] = useState<string>(prefillUserId || '');
   const [password, setPassword] = useState<string>('');
   const [teamAccessKey, setTeamAccessKey] = useState<string>(prefillAccessKey || '');
+  const [accessKeyAutoFilled, setAccessKeyAutoFilled] = useState<boolean>(false);
+  const [isTeamSubmitting, setIsTeamSubmitting] = useState<boolean>(false);
   const [showPassword, setShowPassword] = useState<boolean>(false);
   const [teamError, setTeamError] = useState<string>('');
 
@@ -77,6 +82,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
     }
     if (prefillAccessKey) {
       setTeamAccessKey(prefillAccessKey);
+      setAccessKeyAutoFilled(false);
     }
   }, [prefillUserId, prefillAccessKey]);
 
@@ -89,29 +95,32 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
     );
     if (matched && matched.accessKey) {
       setTeamAccessKey(matched.accessKey.toUpperCase());
+      setAccessKeyAutoFilled(true);
+    } else if (accessKeyAutoFilled) {
+      setTeamAccessKey('');
+      setAccessKeyAutoFilled(false);
     }
   };
 
-  const handleSubmitTeamLogin = (e: React.FormEvent) => {
+  const handleSubmitTeamLogin = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isTeamSubmitting) return;
     setTeamError('');
-    const cleanId = userId.trim().toUpperCase();
-    const matched = (createdTeamUsers || []).find(
-      (u) => (u.userId || '').trim().toUpperCase() === cleanId
-    );
-    const resolvedAccessKey =
-      teamAccessKey.trim().toUpperCase() ||
-      matched?.accessKey?.toUpperCase() ||
-      activeWorkspaceKey ||
-      'FS-TEAM-2026';
-
-    const res = onTeamUserLogin({
-      userId: cleanId,
-      password,
-      accessKey: resolvedAccessKey,
-    });
-    if (!res.valid) {
-      setTeamError(res.error);
+    setIsTeamSubmitting(true);
+    try {
+      const cleanId = userId.trim().toUpperCase();
+      const enteredKey = teamAccessKey.trim().toUpperCase();
+      const res = await onTeamUserLogin({
+        userId: cleanId,
+        password,
+        accessKey: enteredKey,
+        accessKeyAutoFilled: Boolean(enteredKey && accessKeyAutoFilled),
+      });
+      if (!res.valid) {
+        setTeamError(res.error);
+      }
+    } finally {
+      setIsTeamSubmitting(false);
     }
   };
 
@@ -376,9 +385,10 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                     value={teamAccessKey}
                     onChange={(e) => {
                       setTeamAccessKey(e.target.value.toUpperCase());
+                      setAccessKeyAutoFilled(false);
                       setTeamError('');
                     }}
-                    placeholder="Enter Team Access Key"
+                    placeholder="Enter Team Access Key (or leave blank)"
                     className="w-full min-w-0 bg-transparent border-none outline-none text-sm font-mono font-bold"
                   />
                 </div>
@@ -392,14 +402,15 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
 
               <button
                 type="submit"
-                className="w-full py-3 px-4 rounded-xl bg-[#2684FF] hover:bg-[#0052CC] text-white font-bold text-sm shadow-md flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                disabled={isTeamSubmitting}
+                className="w-full py-3 px-4 rounded-xl bg-[#2684FF] hover:bg-[#0052CC] text-white font-bold text-sm shadow-md flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-60"
               >
-                <span>Login as Team / Guest User</span>
+                <span>{isTeamSubmitting ? 'Verifying Login…' : 'Login as Team / Guest User'}</span>
                 <ArrowRight className="w-4 h-4" />
               </button>
             </form>
           ) : (
-            /* ───────── TAB 2: MASTER ACCOUNT LOGIN (No Prefilled Credentials) ───────── */
+            /* ───────── TAB 2: MASTER ACCOUNT LOGIN ───────── */
             <div className="space-y-4">
               <div>
                 <h1 className="font-display text-base sm:text-lg font-extrabold">
@@ -410,8 +421,66 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                     isDark ? 'text-[#8C9BAE]' : 'text-[#5E6C84]'
                   }`}
                 >
-                  Sign in as the workspace owner for Full Control, User Creation, and Cloud Sync.
+                  Sign in with your Master Google account so users, keys, and backups sync live across Mobile &amp; Desktop.
                 </p>
+              </div>
+
+              <button
+                type="button"
+                data-testid="master-google-signin-primary"
+                disabled={isGoogleLoggingIn}
+                onClick={async () => {
+                  setMasterError('');
+                  if (masterEmail.trim()) {
+                    const emailCheck = validateMasterGoogleSignInEmail(masterEmail);
+                    if (!emailCheck.valid) {
+                      setMasterError(emailCheck.error);
+                      return;
+                    }
+                  }
+                  const res = await onMasterGoogleLogin();
+                  if (res && typeof res === 'object' && !res.valid && res.error) {
+                    setMasterError(res.error);
+                  }
+                }}
+                className="w-full py-3 px-4 rounded-xl bg-[#0052CC] hover:bg-[#0747A6] text-white font-bold text-sm shadow-md flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-50"
+              >
+                <Globe className="w-4 h-4 text-white shrink-0" />
+                {isGoogleLoggingIn ? (
+                  <span>Connecting Google Account…</span>
+                ) : (
+                  <>
+                    <span className="sm:hidden">Sign in with Google (Sync Mobile &amp; Desktop)</span>
+                    <span className="hidden sm:inline">Sign in with Google (Sync Mobile, Desktop &amp; Drive)</span>
+                  </>
+                )}
+              </button>
+              <p
+                className={`text-[11px] text-center ${
+                  isDark ? 'text-[#8C9BAE]' : 'text-[#5E6C84]'
+                }`}
+              >
+                Recommended · Authorized Master Account only
+              </p>
+
+              <div className="relative flex py-1 items-center">
+                <div
+                  className={`flex-grow border-t ${
+                    isDark ? 'border-[rgba(0,82,204,0.2)]' : 'border-[#DFE1E6]'
+                  }`}
+                />
+                <span
+                  className={`flex-shrink mx-3 text-[10px] font-semibold uppercase ${
+                    isDark ? 'text-[#8C9BAE]' : 'text-[#5E6C84]'
+                  }`}
+                >
+                  or local login (offline — no cloud sync)
+                </span>
+                <div
+                  className={`flex-grow border-t ${
+                    isDark ? 'border-[rgba(0,82,204,0.2)]' : 'border-[#DFE1E6]'
+                  }`}
+                />
               </div>
 
               <form onSubmit={handleSubmitMasterLogin} className="space-y-3.5">
@@ -503,74 +572,17 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
 
                 <button
                   type="submit"
-                  className="w-full py-3 px-4 rounded-xl bg-[#2684FF] hover:bg-[#0052CC] text-white font-bold text-sm shadow-md flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                  className={`w-full py-2.5 px-4 rounded-xl border font-bold text-xs flex items-center justify-center gap-2 transition-colors cursor-pointer ${
+                    isDark
+                      ? 'border-[rgba(0,82,204,0.25)] bg-[#0B132B] hover:bg-[#162444] text-white'
+                      : 'border-[#DFE1E6] bg-[#FAFBFC] hover:bg-[#F4F5F7] text-[#091E42]'
+                  }`}
                 >
-                  <Crown className="w-4 h-4" />
-                  <span>Login as Master Account</span>
+                  <Crown className="w-4 h-4 text-[#2684FF]" />
+                  <span>Login as Master Account (Local)</span>
                   <ArrowRight className="w-4 h-4" />
                 </button>
               </form>
-
-              <div className="relative flex py-1 items-center">
-                <div
-                  className={`flex-grow border-t ${
-                    isDark ? 'border-[rgba(0,82,204,0.2)]' : 'border-[#DFE1E6]'
-                  }`}
-                />
-                <span
-                  className={`flex-shrink mx-3 text-[11px] font-semibold uppercase ${
-                    isDark ? 'text-[#8C9BAE]' : 'text-[#5E6C84]'
-                  }`}
-                >
-                  or connect with Google
-                </span>
-                <div
-                  className={`flex-grow border-t ${
-                    isDark ? 'border-[rgba(0,82,204,0.2)]' : 'border-[#DFE1E6]'
-                  }`}
-                />
-              </div>
-
-              <button
-                type="button"
-                disabled={isGoogleLoggingIn}
-                onClick={async () => {
-                  setMasterError('');
-                  if (masterEmail.trim()) {
-                    const emailCheck = validateMasterGoogleSignInEmail(masterEmail);
-                    if (!emailCheck.valid) {
-                      setMasterError(emailCheck.error);
-                      return;
-                    }
-                  }
-                  const res = await onMasterGoogleLogin();
-                  if (res && typeof res === 'object' && !res.valid && res.error) {
-                    setMasterError(res.error);
-                  }
-                }}
-                className={`w-full py-2.5 px-4 rounded-xl border font-bold text-xs flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-50 ${
-                  isDark
-                    ? 'border-[rgba(0,82,204,0.2)] bg-[#0B132B] hover:bg-[#162444] text-white'
-                    : 'border-[#DFE1E6] bg-[#FAFBFC] hover:bg-[#F4F5F7] text-[#091E42]'
-                }`}
-              >
-                <Globe className="w-4 h-4 text-[#2684FF] shrink-0" />
-                {isGoogleLoggingIn ? (
-                  <span>Connecting Google Account…</span>
-                ) : (
-                  <>
-                    <span className="sm:hidden">Continue with Google (Cloud Sync)</span>
-                    <span className="hidden sm:inline">Sign in with Google (Drive &amp; Cloud Sync)</span>
-                  </>
-                )}
-              </button>
-              <p
-                className={`text-[11px] text-center ${
-                  isDark ? 'text-[#8C9BAE]' : 'text-[#5E6C84]'
-                }`}
-              >
-                Authorized Master Account only
-              </p>
             </div>
           )}
         </div>
